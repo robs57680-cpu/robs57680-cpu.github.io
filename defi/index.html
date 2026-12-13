@@ -9,7 +9,7 @@
 <meta name="description" content="On te défie sur un metcon : fais-le, entre ton score et vois où tu te places. Pas besoin d’appli.">
 <meta property="og:title" content="On te défie sur Box Score">
 <meta property="og:description" content="Fais le même metcon, entre ton score et vois où tu te places. Pas besoin d’appli.">
-<meta name="bs-version" content="2026-12-13.1">
+<meta name="bs-version" content="2026-12-13.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=IBM+Plex+Mono:wght@500;600&family=Work+Sans:wght@400;500;600;700&family=Permanent+Marker&family=Rubik+Distressed&family=Great+Vibes&family=Caveat:wght@500;700&family=Kaushan+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -3977,6 +3977,12 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55);text-
 .dl-i{font-size:1.05em;line-height:1}
 .dl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 10px}
 .dl-row .hint{margin:0}
+.dl-qr-ov{background:#fff!important;display:flex;align-items:center;justify-content:center;padding:max(20px,var(--sat,0px)) 16px 20px}
+.dl-qr-box{display:flex;flex-direction:column;align-items:center;gap:14px;color:#111;text-align:center}
+.dl-qr-t{margin:0;font:800 30px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#111}
+.dl-qr-h{margin:0;font-size:15px;color:#444}
+.dl-qr-box canvas{display:block;image-rendering:pixelated}
+.dl-qr-box .btn{color:#111;border-color:#111}
 .dl-ask{width:100%;min-height:50px;font-size:17px}
 .df-dl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 10px;border:1.5px solid rgba(255,200,87,.7);border-radius:10px;background:rgba(20,22,26,.55);color:#FFE2A0;font-family:var(--f-display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 
@@ -4076,6 +4082,6 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55)}
 <body class="dfp-body" data-tab="today">
 <main id="main" class="stack"></main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="defi.js?v=2026-12-13.1"></script>
+<script type="module" src="defi.js?v=2026-12-13.2"></script>
 </body>
 </html>
