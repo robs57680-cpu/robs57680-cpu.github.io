@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0C0E">
 <meta name="robots" content="noindex">
-<title>Défi Box Score</title>
-<meta name="description" content="On te défie sur un metcon : fais-le, entre ton score et vois où tu te places. Pas besoin d’appli.">
-<meta property="og:title" content="On te défie sur Box Score">
+<title>Box Score · Le WOD de ton ami</title>
+<meta name="description" content="Un ami te propose un metcon : fais-le, entre ton score et vois où tu te places. Pas besoin d’appli.">
+<meta property="og:title" content="Un WOD t’attend sur Box Score">
 <meta property="og:description" content="Fais le même metcon, entre ton score et vois où tu te places. Pas besoin d’appli.">
-<meta name="bs-version" content="2026-12-22.3">
+<meta name="bs-version" content="2026-12-23.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=IBM+Plex+Mono:wght@500;600&family=Work+Sans:wght@400;500;600;700&family=Permanent+Marker&family=Rubik+Distressed&family=Great+Vibes&family=Caveat:wght@500;700&family=Kaushan+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -917,7 +917,7 @@ body:has(.bnx){overflow:hidden}
 .bnm-name{position:absolute;z-index:5;left:33cqw;top:3cqw;width:40cqw;min-width:0}
 .bnm-plate{--cm-ink:#fff;--cm-sh:0 1px 3px rgba(0,0,0,.85);position:absolute;z-index:5;left:31.2cqw;top:12.2cqw;width:max-content;min-width:43cqw;max-width:58cqw;height:6.6cqw;display:flex;align-items:center;padding:0 3.4cqw 0 4.2cqw;box-sizing:border-box;background-size:100% 100%;background-repeat:no-repeat;background-position:center;min-width:0}
 .bnm-plate.def{background-image:linear-gradient(90deg,rgba(0,0,0,.7),rgba(0,0,0,.3));clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);border-bottom:.5cqw solid var(--accent)}
-.bnm-pt{padding-right:.4em;font:400 clamp(8px,2.7cqw,17px)/1 var(--f-display);letter-spacing:.025em;text-transform:uppercase;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cm-ink,#fff);text-shadow:var(--cm-sh,none);max-width:100%}
+.bnm-pt{padding-right:.4em;font:400 clamp(9px,3.2cqw,19px)/1.6 var(--f-display);letter-spacing:.025em;text-transform:uppercase;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cm-ink,#fff);text-shadow:var(--cm-sh,none);max-width:100%}
 .bnm-res{position:absolute;z-index:5;left:33cqw;top:21cqw;width:42cqw;height:9.4cqw;min-width:0;overflow:hidden}
 .bnm-res .feed-result{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:0;height:100%;margin:0}
 .bnm-res .feed-metric{background:none;border:0;border-radius:0;padding:0 1.6cqw;box-shadow:none;min-width:0;overflow:hidden}
@@ -1024,10 +1024,11 @@ background:radial-gradient(130% 55% at 50% 0,#3d2c07 0,#17130a 58%,#0d0d10 100%)
 .cm-pl-classic{background-image:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.35));clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);border-bottom:.5cqw solid var(--accent)}
 .cm-pl-metal{background-image:linear-gradient(180deg,#9aa1aa,#4a4f57 55%,#2d3036);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
 .cm-pl-redblack{background-image:linear-gradient(105deg,#0a0a0a 0 78%,#d4141c 78% 86%,#0a0a0a 86% 90%,#d4141c 90%);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
-.cm-pl-gold{--cm-ink:#1a1405;--cm-sh:none;background-image:linear-gradient(180deg,#f6dc82,#d9a928 55%,#a87d12);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
-.cm-pl-red{--cm-ink:#2b0407;--cm-sh:none;background-image:linear-gradient(180deg,#ff3b3b,#d4141c);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
-.cm-pl-cyan{--cm-ink:#032a30;--cm-sh:none;background-image:linear-gradient(180deg,#3df0ec,#12bdc9);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.cm-pl-gold{--cm-ink:#1a1405;--cm-sh:0 1px 0 rgba(255,255,255,.4);background-image:linear-gradient(180deg,#f6dc82,#d9a928 55%,#a87d12);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.cm-pl-red{background-image:linear-gradient(180deg,#ff3b3b,#d4141c);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.cm-pl-cyan{--cm-ink:#032a30;--cm-sh:0 1px 0 rgba(255,255,255,.4);background-image:linear-gradient(180deg,#3df0ec,#12bdc9);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
 .cm-pl-red,.cm-pl-cyan,.cm-pl-gold{padding-right:8.5cqw}
+.cm-pl-redblack{padding-right:10.5cqw}
 .cm-pl-red::after,.cm-pl-cyan::after,.cm-pl-gold::after{content:"";position:absolute;top:0;bottom:0;right:3.6cqw;width:3.6cqw;background:linear-gradient(105deg,transparent 0 12%,rgba(0,0,0,.55) 12% 38%,transparent 38% 62%,rgba(0,0,0,.55) 62% 88%,transparent 88%)}
 .cm-pl-neon{background-color:rgba(5,10,14,.78);border:.5cqw solid #19e6e0;border-radius:1.2cqw;box-shadow:0 0 1.6cqw rgba(25,230,224,.8),inset 0 0 1.4cqw rgba(25,230,224,.35)}
 .bnx-tabs{display:flex;grid-template-columns:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -3590,6 +3591,7 @@ body:has(#sx-date) #tour-help{display:none}
 .stack.sx .sx-rb{padding:0 10px;font-size:15px}
 .feed-card{--ol:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000,0 2px 5px rgba(0,0,0,.8)}
 .feed-card :is(.bn.bnm .nm,.bnm-pt,.bnm-res .feed-metric b,.bnm-res .feed-metric span,.bnm-ses .wtitle,.bnm-ses .sub,.bnm-msg,.bnm-rx small,.wtitle,.feed-metric b){text-shadow:var(--ol)!important}
+.feed-card .bnm-plate:is(.cm-pl-gold,.cm-pl-cyan) .bnm-pt{text-shadow:var(--cm-sh)!important}
 .bn.bnm .bnm-res{height:11cqw;overflow:visible}
 .bnm-res .feed-metric{overflow:visible;display:flex;flex-direction:column;justify-content:center}
 .bnm-res .feed-metric b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;font-size:clamp(13px,4.8cqw,28px);line-height:1.02}
@@ -4318,9 +4320,13 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55);text-
 .dl-go.dl-go.dl-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;min-height:44px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:14px;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid rgba(255,255,255,.75)!important;background:linear-gradient(90deg,#ff2d8c,#c04dff 55%,#00e5ff)!important;color:#fff!important;font-weight:700;box-shadow:-3px 0 12px rgba(255,45,140,.45),3px 0 12px rgba(0,229,255,.45)!important}
 .dl-go.dl-go.dl-go:hover{color:#fff}
 .dl-i{font-size:1.05em;line-height:1}
+.stack.sx .dl-inv,.stack.sx .btn.dl-inv{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #c04dff!important;border-radius:13px!important;background:linear-gradient(90deg,rgba(255,45,140,.16),rgba(192,77,255,.14) 55%,rgba(0,229,255,.16))!important;color:var(--sx-ink,#fff);font-family:var(--f-body);font-size:16px;font-weight:700;line-height:1.2;letter-spacing:0;text-transform:none;cursor:pointer}
+.stack.sx .dl-inv:active{transform:scale(.985)}
+.dl-inv-h{margin:6px 0 0!important;text-align:center}
+.fp-card .dl-keep{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:rgba(255,255,255,.85);font-family:var(--f-body);font-size:15px;text-decoration:underline;cursor:pointer}
 .dl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 10px}
 .dl-row .hint{margin:0}
-.dl-qr-ov{background:#fff!important;display:flex;align-items:center;justify-content:center;padding:max(20px,var(--sat,0px)) 16px 20px}
+.dl-qr-ov{z-index:9100;background:#fff!important;display:flex;align-items:center;justify-content:center;padding:max(20px,var(--sat,0px)) 16px 20px}
 .dl-qr-box{display:flex;flex-direction:column;align-items:center;gap:14px;color:#111;text-align:center}
 .dl-qr-t{margin:0;font:800 30px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#111}
 .dl-qr-h{margin:0;font-size:15px;color:#444}
@@ -4506,6 +4512,6 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55)}
 <body class="dfp-body" data-tab="today">
 <main id="main" class="stack"></main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="defi.js?v=2026-12-22.3"></script>
+<script type="module" src="defi.js?v=2026-12-23.1"></script>
 </body>
 </html>
