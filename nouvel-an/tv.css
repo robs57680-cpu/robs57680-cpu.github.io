@@ -68,3 +68,5 @@ header{cursor:pointer}
 #ver{position:absolute;right:calc(var(--u)*2);bottom:calc(var(--u)*1.2);display:flex;align-items:center;gap:1em;font:400 calc(var(--u)*1.6) Pix;color:var(--mint)}#ver.old{color:var(--sun)}
 #ver.old{bottom:auto;top:calc(var(--u)*1.2)}
 #quit{position:absolute;left:calc(var(--u)*1.2);bottom:calc(var(--u)*1.2);font-size:calc(var(--u)*1.4);font-weight:500;background:var(--red);color:#fff;z-index:9}
+#rq{position:absolute;left:calc(var(--u)*1.4);top:calc(var(--u)*1.4);display:flex;align-items:center;gap:calc(var(--u)*1.2)}#rq .q svg{width:calc(var(--u)*11.5);height:auto;display:block}#rq p{font-size:calc(var(--u)*1.25);line-height:1.35;color:var(--dim)}#rq b{font:400 calc(var(--u)*2) Pix;color:var(--sun)}
+#stage.rq #album{padding-top:calc(var(--u)*13.5);padding-bottom:calc(var(--u)*2)}#stage.rq #album h2{font-size:calc(var(--u)*6)}#stage.rq #album p{margin-top:.7em;font-size:calc(var(--u)*1.9)}#stage.rq #card{padding-top:calc(var(--u)*13.5);padding-bottom:calc(var(--u)*2);gap:calc(var(--u)*1.2)}#stage.rq #podium h2{font-size:calc(var(--u)*4.4);left:calc(var(--u)*36);right:calc(var(--u)*3);text-align:right}
