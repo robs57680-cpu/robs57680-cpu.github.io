@@ -41,7 +41,7 @@ function draw(force){
   if(!force&&document.activeElement?.matches('input[type=text],textarea,select,input[type=range],input[type=number]')&&$('#main').contains(document.activeElement))return;
   $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');$('#title').textContent=TABS.find(t=>t[0]===tab)[1];
   const m=$('#main');if(!S){m.innerHTML=id?'<p>Recherche de la télé… Vérifie que l’écran de jeu est ouvert et que ce téléphone est sur le même Wi-Fi.</p>':'<p>Ouvre d’abord l’écran de jeu sur l’ordinateur, puis scanne son QR code avec l’appareil photo de ce téléphone.</p>';return;}
-  const open=[...m.querySelectorAll('details[open]')].map(d=>d.id);m.innerHTML=V[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true;});paint(m);clock();
+  const open=[...m.querySelectorAll('details[open]')].map(d=>d.id);m.innerHTML=(S.demo?`<div class="row" style="background:var(--red);padding:8px 12px;margin-bottom:14px"><span class="n">Démo : ta vraie partie n’est pas touchée</span>${btn('demo0','Quitter')}</div>${tab==='direct'&&S.phase==='live'?btn('finale','Lancer la finale','big')+'<div style="height:18px"></div>':''}`:'')+V[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true;});paint(m);clock();
 }
 const stepper=(k,t,n,lo,hi)=>`<div class="row"><span class="n">${t}</span>${btn('cnt','−','',`data-k="${k}" data-n="-1" aria-label="moins" ${lo?'disabled':''}`)}<span class="sc">${n}</span>${btn('cnt','+','',`data-k="${k}" data-n="1" aria-label="plus" ${hi?'disabled':''}`)}</div>`;
 const counters=()=>{const k=S.players.filter(p=>p.kid).length,a=S.players.length-k,t=a+k;return stepper('a','Adultes',a,!a||t<=2,t>=8)+stepper('k','Enfants',k,!k||t<=2,t>=8)+'<p style="margin-top:8px">8 joueurs au maximum. Un enfant a des missions adaptées, un petit avantage aux défis, et n’est jamais tiré au sort pour un duel.</p>';};
@@ -98,7 +98,7 @@ const V={
   reglages(){const s=S.set,nv=Math.max(NEWV,S.newv||0),lv=(n,v,c)=>`<div class="row"><span class="n">${n}<small>Version ${v||'ancienne'}${nv?(v>=nv?', à jour':`, la ${nv} est disponible`):''}</small></span>${v>=nv?'':btn(c,'Mettre à jour','ok')}</div>`;return `<h2>Version de l’appli</h2>${lv('Écran',S.ver||0,'updtv')}${lv('Ce téléphone',VERSION,'updme')}<h2>Rythme et son</h2><label>Un défi toutes les… <select id="rythme">${[[5,10],[8,15],[10,20],[15,30],[20,30],[30,45]].map(([a,b])=>`<option value="${a},${b}" ${s.min===a&&s.max===b?'selected':''}>${a} à ${b} min</option>`).join('')}</select></label>
       <label>Volume <input type="range" id="vol" min="0" max="1" step=".1" value="${s.vol}"></label>
       <label>Fausse accusation <select id="pen"><option value="0">Sans conséquence</option><option value="1" ${s.pen?'selected':''}>Fait perdre 1 point</option></select></label>
-      ${btn('mid','Tester l’alerte de minuit','full')}${btn('selfie','Tester la caméra de l’écran','full','data-s="5" data-test="1"')}
+      ${btn('mid','Tester l’alerte de minuit','full')}${S.demo?'':btn('demo1','Voir une démo de la fin de partie','full')}${btn('selfie','Tester la caméra de l’écran','full','data-s="5" data-test="1"')}
       <h2>Matériel à préparer</h2><details id="d5"><summary>Voir la liste</summary>${materiel()}</details>
       <h2>Joueurs</h2>${S.phase==='setup'?counters():'<p>Le nombre de joueurs est fixé pendant la soirée. Un joueur qui s’en va : « Parti », plus bas.</p>'}${S.players.map(p=>`<div class="row">${av(p.id)}<span class="n">${esc(p.name)}</span>${btn('edit','Modifier','',`data-id="${p.id}"`)}</div>`).join('')}
       ${S.phase==='live'?'<details id="d2"><summary>Au lit, départs et corrections</summary>'+S.players.map(p=>`<div class="row"><span class="n">${esc(p.name)}</span>${btn('adj','-1','',`data-id="${p.id}" data-n="-1"`)}${btn('adj','+1','',`data-id="${p.id}" data-n="1"`)}${btn('sleep',p.active?(p.kid?'Au lit':'Parti'):'De retour','',`data-id="${p.id}"`)}</div>`).join('')+'</details>':''}
@@ -130,6 +130,7 @@ const keep=()=>{const n=$('#en');if(n)edit.name=n.value;};
 /* ---------- actions ---------- */
 const go=(c,a)=>{const r=send(c,a);if(r&&navigator.vibrate)navigator.vibrate(20);return r;};
 const A={
+  demo0(){go('demo',{});toast('Retour à ta partie…');},demo1(){ask('Voir la démo de la fin ?','L’écran passe sur une soirée inventée, avec tes joueurs. Ta vraie partie est gardée et tu la retrouves en quittant la démo.','Lancer la démo',()=>{if(go('demo',{on:1})){tab='direct';toast('L’écran se recharge, quelques secondes…');}});},
   updtv(){go('update');toast('L’écran se recharge…');},updme(){updateApp();},
   close:hide,yes(){const f=ask.fn;hide();f();},
   edit(d){edit={...P(d.id)};editor();},ed(d){keep();edit[d.k]=+d.v;editor();},edc(d){keep();edit.color=d.v;editor();},edt(d){keep();edit[d.k]=edit[d.k]?0:1;editor();},

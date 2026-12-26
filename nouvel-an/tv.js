@@ -1,9 +1,10 @@
 'use strict';
 const $=q=>document.querySelector(q), rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-const KEY='course-nouvel-an', SIREN=4200;
+const DEMO=new URLSearchParams(location.search).has('demo'),REAL='course-nouvel-an',KEY=REAL+(DEMO?'-demo':''), SIREN=4200;
 const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
-let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
+let S; try{S=DEMO?null:JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
+if(DEMO){let r=null;try{r=JSON.parse(localStorage.getItem(REAL));}catch(e){}Demo.fill(S,r);}
 let awake=false, mock=0, photos=[], splashQ=[], splashing=null, spinT=0;
 const scene=new Scene($('#race'),$('#tags'));
 
@@ -131,7 +132,7 @@ const MAXM=3; // missions par personne
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h.toString(36).slice(-5).toUpperCase();};
 const POOL={a:new Map(SECRET.a.map(t=>['A'+hash(t),t])),k:new Map(SECRET.k.map(t=>['E'+hash(t),t]))},SK='course-missions-vues';
 let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem(SK))||[]);}catch(e){}
-const keepSeen=()=>{try{localStorage.setItem(SK,JSON.stringify([...seen]));}catch(e){}};
+const keepSeen=()=>{if(!DEMO)try{localStorage.setItem(SK,JSON.stringify([...seen]));}catch(e){}};
 const see=id=>{const m=S.m[id];if(m&&mission(id)){seen.add(m.q[m.i]);keepSeen();}};
 const mission=id=>{const m=S.m[id];return m&&(m.done||0)<MAXM&&m.i<m.q.length?(m.k?POOL.k:POOL.a).get(m.q[m.i])||null:null;};
 function missionEnd(id,by){const t=mission(id);if(!t)return;see(id);const m=S.m[id],w=by||id;m.i++;m.done=(m.done||0)+1;m.read=false;S.won[w]=S.won[w]||{};const k=by?'det':'mis';S.won[w][k]=(S.won[w][k]||0)+1;
@@ -217,9 +218,9 @@ function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albK
 $('#album').addEventListener('click',()=>CMD.album({on:false}));
 
 /* ---------- photos ---------- */
-const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null);};});
+const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos'+(DEMO?'-demo':''),1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null);};});
 navigator.storage?.persist?.().catch(()=>{});
-idb(s=>s.getAll()).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=await small(blob);}push();});
+(DEMO?idb(s=>s.clear()).then(()=>Demo.photos(S,store)).then(()=>[]):idb(s=>s.getAll())).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=await small(blob);}push();});
 let polaI=-1;setInterval(()=>{const el=$('#pola');if(!photos.some(p=>p.src)||hidden()){el.hidden=true;return;}do polaI=(polaI+1)%photos.length;while(!photos[polaI].src);el.hidden=false;el.querySelector('img').src=photos[polaI].src;el.querySelector('figcaption').textContent=photos[polaI].theme||'Souvenir';},11000);
 // L'original reste intact (blob) ; src est une copie réduite, seulement pour l'affichage à l'écran.
 const toBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'});};
@@ -278,17 +279,18 @@ const CMD={
   set(a){for(const k of ['min','max','vol','pen'])if(typeof a[k]==='number')S.set[k]=a[k];if(S.set.max<S.set.min)S.set.max=S.set.min;if((a.min||a.max)&&S.phase==='live'&&!S.paused)schedule();changed(false);if('vol'in a)snd.pop();},
   slides(){shuffle(photos).slice(0,25).forEach(p=>showPhoto(p,5000));},skip(){nextSplash();},
   update(){updateApp();},
+  demo(a){try{save();peer?.destroy();albPeer?.destroy();}catch(e){}const u=new URL(location.href);if(a.on)u.searchParams.set('demo','1');else u.searchParams.delete('demo');location.replace(u.href);},
   mid(){if(partyTill)return;midAlert('10');setTimeout(()=>{splashQ=[];nextSplash();mock=Date.now()+12000;},6000);},
   finale(){if(S.phase!=='live')return;S.cur=null;S.phase='finale';splashQ=[];nextSplash();open_(FINALE);changed(false);},
   reveal(){if(S.phase!=='finale')return;S.cur=null;S.phase='podium';splashQ=[];nextSplash();changed(false);podium();},
   resume(){S.cur=null;pose=null;S.albShow=false;$('#podium').hidden=true;scene.fireworks(false);S.phase='live';schedule();changed(false);},
-  reset(a){pose=null;try{albPeer?.destroy();}catch(e){}albPeer=null;const o=S;S=fresh();S.id=o.id;S.custom=o.custom;S.off=o.off;S.nomat=o.nomat;S.matok=o.matok;S.set=o.set;if(a.keep)S.players=o.players.map(p=>({...p,active:true}));photos=[];idb(s=>s.clear());$('#podium').hidden=true;$('#pola').hidden=true;scene.fireworks(false);splashQ=[];nextSplash();$('#start').hidden=false;changed(false);line();},
+  reset(a){if(DEMO)return CMD.demo({});pose=null;try{albPeer?.destroy();}catch(e){}albPeer=null;const o=S;S=fresh();S.id=o.id;S.custom=o.custom;S.off=o.off;S.nomat=o.nomat;S.matok=o.matok;S.set=o.set;if(a.keep)S.players=o.players.map(p=>({...p,active:true}));photos=[];idb(s=>s.clear());$('#podium').hidden=true;$('#pola').hidden=true;scene.fireworks(false);splashQ=[];nextSplash();$('#start').hidden=false;changed(false);line();},
 };
 function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{});}catch(e){console.error(e);}}}
 
 /* ---------- liaisons ---------- */
 let peer,conns=new Set(),bc;
-const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
+const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
 function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='up')upload(m,reply);else run(m);}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
@@ -310,7 +312,7 @@ function qr(){const [svg,h]=qrSvg('telecommande.html',S.id);$('#qr').innerHTML=s
 /* ---------- interface ---------- */
 function line(){const e=$('#line');e.innerHTML=S.players.map(p=>pl(p.id)).join('');paintAll(e);}
 function ui(){
-  albumUi();
+  albumUi();if($('#quit'))$('#quit').hidden=S.phase==='podium'&&!S.cur&&!S.albShow;
   const live=S.phase!=='setup',c=[];
   if(live&&!conns.size)c.push('<span class="chip hot">Télécommande déconnectée : touche ici pour le QR code</span>');
   if(live&&(!AC||AC.state!=='running'))c.push('<span class="chip sun">Touche l’écran pour le son</span>');
@@ -319,7 +321,7 @@ function ui(){
   const h=c.join('');if($('#chips').innerHTML!==h)$('#chips').innerHTML=h;
   const f=hidden()?'':S.log.slice(-3).reverse().map(l=>`<div>${esc(l.label)}</div>`).join('');if($('#feed').innerHTML!==f)$('#feed').innerHTML=f;
   const d=new Date();$('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  $('#go').textContent=live?'Reprendre la soirée':'Commencer la soirée';
+  $('#go').textContent=DEMO?'Voir la démo':live?'Reprendre la soirée':'Commencer la soirée';
 }
 function begin(){if(S.phase==='setup'){S.phase='live';S.photoAt=Date.now();deal();schedule();splash({snd:'fan',ms:5000,html:'<h2>À vos marques…</h2><p>Que la course commence !</p>'});}$('#start').hidden=true;changed(false);}
 let lock;async function wake(){try{lock=await navigator.wakeLock.request('screen');}catch(e){}}
@@ -341,4 +343,5 @@ if(S.phase==='live'&&S.nextAt<Date.now())schedule(2);
 if(S.phase==='podium')podium();
 if(S.phase==='live'&&Object.values(S.m).some(m=>typeof m.q[0]==='number'))deal(); // ancienne version
 if(qs.get('decor'))scene.force=qs.get('decor');
+if(DEMO){$('#hint').textContent='Démo de la fin de partie, avec une soirée inventée. Touche « Voir la démo », puis « Lancer la finale » sur ton téléphone.';const b=document.createElement('button');b.id='quit';b.textContent='Quitter la démo';b.onclick=()=>CMD.demo({});$('#stage').append(b);}
 qr();line();changed(false);connect();
