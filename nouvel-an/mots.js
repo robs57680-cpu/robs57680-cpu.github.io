@@ -1,12 +1,12 @@
 // Petits mots entre joueurs, puis l'affiche de chacun
 const Mots=(()=>{
   const $=q=>document.querySelector(q),MAX=120,box=()=>$('#mots');
-  let me=null,E={done:[],wait:[],open:false},sent={},draft={},edit=false,url=null,file=null,key='',busy=false,words=null,view='';
+  let me=null,E={done:[],wait:[],open:false},sent={},draft={},edit=false,skip={},url=null,file=null,key='',busy=false,words=null,view='';
   const store='mots-'+location.hash.slice(1);try{const o=JSON.parse(localStorage.getItem(store));if(o){sent=o.sent||{};draft=o.draft||{};}}catch(e){}
   const keep=()=>{try{localStorage.setItem(store,JSON.stringify({sent,draft}));}catch(e){}};
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
   const send=m=>{if(conn?.open){conn.send(m);return true;}return false;};
-  const visible=()=>!box().hidden,others=()=>R.pl.filter(p=>p.id!==me),state=()=>!me||!R?.fini?'non':(!sent[me]||edit)?'form':E.open?'affiche':'attente';
+  const visible=()=>!box().hidden,others=()=>R.pl.filter(p=>p.id!==me),state=()=>!me||!R?.fini?'non':edit||(!sent[me]&&!(skip[me]&&E.open))?'form':E.open?'affiche':'attente';
   function who(id){me=id;edit=false;url=null;file=null;key='';words=null;view='';if(E.open)send({t:'affiche',id});dot();}
   function dot(){const b=$('#tabs [data-s=mots]');if(b)b.classList.toggle('dot',!!me&&(!sent[me]||(E.open&&!url&&!visible())));}
   function show(){view='';render();}
@@ -21,6 +21,7 @@ const Mots=(()=>{
     const a=el('button','big','Envoyer mes petits mots');a.style.marginTop='22px';a.onclick=()=>{const vide=others().filter(p=>!(D[p.id]||'').trim());if(vide.length&&!a.dataset.ok){a.dataset.ok=1;a.textContent='Envoyer quand même';i.textContent=`Il manque un mot pour ${vide.map(p=>p.name).join(', ')}.`;return;}
       if(!send({t:'mots',from:me,w:D})){i.textContent='Pas de liaison avec l’écran pour l’instant. Tes mots sont gardés ici, réessaie dans quelques secondes.';return;}a.disabled=true;a.textContent='Envoi…';setTimeout(()=>{if(a.isConnected&&a.disabled){a.disabled=false;a.textContent='Envoyer mes petits mots';i.textContent='L’écran n’a pas répondu, réessaie.';}},6000);};
     const i=el('p');i.style.marginTop='12px';i.setAttribute('role','status');b.append(a,i);
+    if(E.open&&!sent[me]){const v=el('button','full','Voir mon affiche sans écrire');v.onclick=()=>{skip[me]=true;show();};b.append(v);}
     if(sent[me]){const q=el('button','full','Annuler');q.onclick=()=>{edit=false;show();};b.append(q);}
   }
   function wait(b){
@@ -29,22 +30,19 @@ const Mots=(()=>{
   }
   function poster(b){
     b.append(el('h1','','Ton affiche'));if(!url){b.append(el('p','',words?'Impression en cours…':'Je rassemble les petits mots…'));make();return;}
-    const i=el('img');i.id='aff';i.src=url;i.alt='Affiche de '+R.pl.find(p=>p.id===me).name;const a=el('button','big','Enregistrer ou imprimer'),m=el('button','full','Modifier mes mots');
+    const i=el('img');i.id='aff';i.src=url;i.alt='Affiche de '+R.pl.find(p=>p.id===me).name;const a=el('button','big','Enregistrer ou imprimer'),m=el('button','full',sent[me]?'Modifier mes mots':'Écrire mes petits mots');
     a.onclick=async()=>{if(touch&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError')save([file]);}}else save([file]);};m.onclick=()=>{edit=true;show();};
     const t=el('p','','Format A4, prête à imprimer. Choisis « Enregistrer l’image » pour la garder.');t.style.marginTop='12px';b.append(i,a,m,t);
   }
   async function make(){
-    if(!words){send({t:'affiche',id:me});return;}if(busy)return;busy=true;const id=me,p=R.pl.find(x=>x.id===id);
-    try{await Promise.all([document.fonts.load('40px Pix'),document.fonts.load('600 40px Bri'),document.fonts.load('700 40px Bri'),document.fonts.load('500 40px Bri')]);await new Promise(r=>setTimeout(r,60));
-      const n=R.pl.length,rank=Recap.rank(id),k=rank===1?0:n>2&&Recap.isLast(id)?5:Math.min(rank-1,4),m=MESSAGES[k],o={...m.o};if(o.arms==='up'||o.arms==='cup')o.arms='joie';
-      const c=document.createElement('canvas');Affiche.draw(c,{name:p.name,av:p,rank,last:k===5,n,msg:{...m,d:n===6?m.d:m.d.replace('les cinq autres','les autres')},pose:o,...Recap.poster(id),words:others().map(q=>({av:q,name:q.name,t:words[q.id]||''}))});
-      const f=await new Promise(r=>c.toBlob(r,'image/png'));c.width=c.height=1;if(id===me){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);file=new File([f],`affiche-${slug(p.name)}.png`,{type:'image/png'});key=url;}}
+    if(!words){send({t:'affiche',id:me});return;}if(busy)return;busy=true;const id=me;
+    try{await new Promise(r=>setTimeout(r,60));const f=await Affiche.file(id,R.pl,words);if(id===me){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);file=f;key=url;}}
     catch(e){console.error(e);}busy=false;dot();render();
   }
   function got(m){
     if(m.t==='motsOk'&&me){sent[me]=true;edit=false;keep();view='';render();if(visible())scrollTo(0,0);}
     if(m.t==='etat'){const was=JSON.stringify(E);E=m;if(m.fini&&m.rev!==Recap.rev())send({t:'recap'});if(me&&m.open&&(JSON.stringify(m)!==was||!words))send({t:'affiche',id:me});render();}
-    if(m.t==='affiche'&&m.id===me){if(JSON.stringify(words)!==JSON.stringify(m.w)){words=m.w;url=null;key='';view='';if(sent[me])make();}render();}
+    if(m.t==='affiche'&&m.id===me){if(JSON.stringify(words)!==JSON.stringify(m.w)){words=m.w;url=null;key='';view='';if(sent[me]||skip[me])make();}render();}
     if(m.t==='recap'&&url){url=null;key='';view='';render();}
   }
   return {who,show,got,fini:()=>!!url};

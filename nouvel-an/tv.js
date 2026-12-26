@@ -212,7 +212,7 @@ const etat=()=>({t:'etat',done:S.wdone,wait:waitW(),open:openW(),rev:S.log.lengt
 function tellAlb(){const m=etat();albConns.forEach(c=>c.open&&c.send(m));}
 function albMsg(m,c){
   if(m?.t==='etat')c.send(etat());
-  if(m?.t==='mots'&&P(m.from)&&m.w&&typeof m.w==='object'){const w={};S.players.forEach(p=>{const t=m.w[p.id];if(p.id!==m.from&&typeof t==='string'){const x=[...t.replace(/\s+/g,' ').trim()].slice(0,120).join('');if(x)w[p.id]=x;}});S.words[m.from]=w;if(!S.wdone.includes(m.from))S.wdone.push(m.from);c.send({t:'motsOk'});changed(false);tellAlb();}
+  if(m?.t==='mots'&&P(m.from)&&m.w&&typeof m.w==='object'){const w={};S.players.forEach(p=>{const t=m.w[p.id];if(p.id!==m.from&&typeof t==='string'){const x=[...t.replace(/\s+/g,' ').trim()].slice(0,120).join('');if(x)w[p.id]=x;}});S.words[m.from]={...S.words[m.from],...w};if(!S.wdone.includes(m.from))S.wdone.push(m.from);c.send({t:'motsOk'});changed(false);tellAlb();}
   if(m?.t==='affiche'&&P(m.id)&&openW())c.send({t:'affiche',id:m.id,w:Object.fromEntries(S.players.filter(p=>p.id!==m.id).map(p=>[p.id,S.words[p.id]?.[m.id]||'']))});
 }
 function albumServe(){
@@ -303,7 +303,7 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 let peer,conns=new Set(),bc;
 const shot=()=>({t:'state',now:Date.now(),s:{...S,words:undefined,wait:waitW(),wready:openW(),scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
-function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='up')upload(m,reply);else run(m);}
+function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='toutes'){if(openW()&&S.phase==='podium')reply({t:'toutes',recap:recap(),words:S.words});}else if(m.t==='up')upload(m,reply);else run(m);}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
 const qs=new URLSearchParams(location.search),dev=qs.get('peer');
 const PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};

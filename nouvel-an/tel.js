@@ -9,7 +9,7 @@ let peer,conn,bc,last=0,timer;
 const dev=new URLSearchParams(location.search).get('peer'),PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
 function net(on,t){online=on;const e=$('#net');e.textContent=t||(on?'Télé connectée':'Reconnexion…');e.className=on?'ok':'wait';}
 function raw(m){if(local)bc.postMessage(m);else if(conn?.open)conn.send(m);}
-function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='snap'){SNAP=m;draw();}if(m.t==='msg')toast(m.m);if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){$('#net').textContent='Télé connectée';toast('Photo affichée sur la télé !');flush();draw();}}if(m.t==='upOk')acked(m);}
+function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='snap'){SNAP=m;draw();}if(m.t==='msg')toast(m.m);if(m.t==='toutes')posters(m);if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){$('#net').textContent='Télé connectée';toast('Photo affichée sur la télé !');flush();draw();}}if(m.t==='upOk')acked(m);}
 function send(c,a){if(!online){toast('Pas de liaison avec la télé, réessaie dans un instant.');return false;}raw({t:'cmd',c,a});return true;}
 // Envoi par morceaux, une photo à la fois, 4 morceaux d'avance ; reprise complète après une coupure
 const PART=196608;let run=0;
@@ -23,7 +23,7 @@ function dial(){
   p.on('open',()=>{const c=conn=p.connect(id,{reliable:true});c.on('open',()=>c.send({t:'hello'}));c.on('data',got);c.on('close',()=>retry());c.on('error',()=>retry());clearTimeout(timer);timer=setTimeout(()=>{if(p===peer&&!online)dial();},12000);});
   p.on('error',e=>{if(!(e.type==='network'&&conn?.open))retry(e.type==='peer-unavailable'?4000:3000);});
 }
-if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||['photoOk','snap','msg','upOk'].includes(e.data.t))got(e.data);};raw({t:'hello'});}
+if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||['photoOk','snap','msg','upOk','toutes'].includes(e.data.t))got(e.data);};raw({t:'hello'});}
 else if(id)dial();
 setInterval(()=>{raw({t:'ping'});if(online&&Date.now()-last>13000){net(false);if(!local)dial();else raw({t:'hello'});}},4000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake();if(!local&&id&&(Date.now()-last>6000||!conn?.open)){net(false);dial();}});
@@ -51,7 +51,7 @@ function materiel(){const need={};DEFIS.filter(d=>d.m&&!S.off.includes(d.id)).fo
   const ks=Object.keys(MATERIEL).filter(k=>need[k]);if(!ks.length)return '<p>Aucun matériel nécessaire pour les défis actifs.</p>';
   return `<p>Pour les défis actifs, à ${S.players.length} joueurs. « Je n’ai pas » retire les défis concernés.</p>`+ks.map(k=>{const no=S.nomat.includes(k),ok=S.matok.includes(k);return `<div class="row mt ${no?'out':''}"><span class="n">${need[k].n>1?need[k].n+' × ':''}${esc(MATERIEL[k])}<small>${need[k].l.map(esc).join(', ')}</small></span>${btn('mk','Prêt',ok?'ok':'',`data-k="${k}"`)}${btn('mn','Je n’ai pas',no?'no':'',`data-k="${k}"`)}</div>`;}).join('');}
 const selfie=s=>btn('selfie',S.pose?'Regardez l’écran !':`Photo avec l’écran (${s} s)`,'big full',`data-s="${s}" ${S.pose?'disabled':''}`);
-const motsUi=()=>{if(!S.wdone?.length)return '';const n=S.wdone.length,w=S.wait.map(i=>esc(P(i)?.name)).join(', ');return `<h2>Petits mots et affiches</h2><p>${S.wready?'Les affiches sont prêtes sur les téléphones.':`${n} joueur${n>1?'s ont':' a'} écrit. On attend ${w}.`}</p>${S.wready?'':btn('mots','Débloquer les affiches sans attendre','full')}`;};
+const motsUi=()=>{if(!S.wdone?.length)return '';const n=S.wdone.length,w=S.wait.map(i=>esc(P(i)?.name)).join(', ');return `<h2>Petits mots et affiches</h2><p>${S.wready?'Les affiches sont prêtes sur les téléphones.':`${n} joueur${n>1?'s ont':' a'} écrit. On attend ${w}.`}</p>${S.wready?btn('toutes','Récupérer toutes les affiches','big'):btn('mots','Débloquer les affiches sans attendre','full')}`;};
 const albumBtn=()=>S.albShow?btn('alb','Masquer le QR code des photos','full','data-on=""'):btn('alb','Afficher le QR code des photos','full',`data-on="1" ${S.photos?'':'disabled'}`);
 const V={
   direct(){
@@ -138,7 +138,7 @@ const A={
   eds(){keep();edit.name=edit.name.trim()||'Joueur';if(go('players',{list:S.players.map(p=>p.id===edit.id?edit:p)}))hide();},edd(){if(go('players',{list:S.players.filter(p=>p.id!==edit.id)}))hide();},
   addp(){let n=1;while(P('p'+n))n++;const u=S.players.map(p=>p.color);go('players',{list:[...S.players,{id:'p'+n,active:true,name:'Joueur '+n,color:Sprites.COLORS.find(c=>!u.includes(c))||'#25d0d8',skin:0,hair:n%8,style:n%7,hat:0}]});},
   go(){go('start');},launch(d){go('launch',{what:/^\d+$/.test(d.w)?+d.w:d.w||null});},postpone(){go('postpone');},cancel(){go('cancel');},pause(){go('pause');},timer(){sel=[];go('timer');},stop(d){go('stop',{id:d.id});},
-  phone(){theme=S.cur?.kind==='final'?'Le classement final':S.cur?.title||'';lastT=theme;$('#cam').click();},selfie(d){go('selfie',{s:+d.s,test:!!d.test,theme:theme||'Souvenir'});},theme(){go('theme');},final(){go('final');},mots(){ask('Débloquer les affiches ?',`${S.wait.map(i=>esc(P(i)?.name)).join(', ')} n’${S.wait.length>1?'ont':'a'} pas encore écrit : 👑😴💤 prendra la place du texte.`,'Débloquer',()=>go('mots'));},alb(d){go('album',{on:!!d.on});},words(){wi=(wi+1)%Math.floor(S.cur.words.length/5);draw(true);},
+  phone(){theme=S.cur?.kind==='final'?'Le classement final':S.cur?.title||'';lastT=theme;$('#cam').click();},selfie(d){go('selfie',{s:+d.s,test:!!d.test,theme:theme||'Souvenir'});},theme(){go('theme');},final(){go('final');},toutes(){if(!online)return toast('Pas de liaison avec la télé, réessaie dans un instant.');show('<h2>Toutes les affiches</h2><p>Je rassemble les petits mots…</p>'+btn('close','Retour','full'));raw({t:'toutes'});},garder(){garder();},mots(){ask('Débloquer les affiches ?',`${S.wait.map(i=>esc(P(i)?.name)).join(', ')} n’${S.wait.length>1?'ont':'a'} pas encore écrit : 👑😴💤 prendra la place du texte.`,'Débloquer',()=>go('mots'));},alb(d){go('album',{on:!!d.on});},words(){wi=(wi+1)%Math.floor(S.cur.words.length/5);draw(true);},
   bet(d){go('bet',{id:d.id,on:d.on});},mk(d){go('matok',{k:d.k});},mn(d){go('nomat',{k:d.k});},gomat(){tab='reglages';draw(true);$('#d5').open=true;$('#d5').scrollIntoView();},
   cnt(d){const kid=d.k==='k';let l=[...S.players];if(+d.n>0){let n=1;while(P('p'+n))n++;const u=l.map(p=>p.color);l.push({id:'p'+n,active:true,name:(kid?'Enfant ':'Joueur ')+n,color:Sprites.COLORS.find(c=>!u.includes(c))||'#25d0d8',skin:0,hair:n%8,style:n%6,hat:kid?4:0,...(kid?{kid:1}:{})});}else{const i=l.findLastIndex?.(p=>!!p.kid===kid)??l.map(p=>!!p.kid).lastIndexOf(kid);if(i>=0)l.splice(i,1);}go('players',{list:l});},
   async codes(){const t='Missions à supprimer : '+S.seen.join(' ');try{await navigator.clipboard.writeText(t);toast('Codes copiés !');}catch(e){show(`<h2>Codes des missions</h2><textarea readonly>${esc(t)}</textarea>${btn('close','Retour','full')}`);}},
@@ -171,3 +171,15 @@ function shrink(f){const u=URL.createObjectURL(f),mo=(f.size/1048576).toFixed(1)
 
 draw();
 checkVersion().then(()=>draw());setInterval(()=>checkVersion(),120000);
+/* ---------- toutes les affiches, pour celui qui tient la télécommande ---------- */
+let AFF=[];
+async function posters(m){
+  if(!modal)return;AFF=[];Recap.load(m.recap);const L=m.recap.pl;show('<h2>Toutes les affiches</h2><p id="affp">Préparation…</p><div class="g2" id="affg"></div>'+btn('garder','Enregistrer les affiches','big full','disabled')+btn('close','Retour','full'));
+  try{for(const p of L){const t=$('#affp');if(!t)return;t.textContent=`Affiche ${AFF.length+1} sur ${L.length} : ${p.name}`;await new Promise(r=>setTimeout(r,60));const w=Object.fromEntries(L.filter(q=>q.id!==p.id).map(q=>[q.id,m.words[q.id]?.[p.id]||'']));AFF.push(await Affiche.file(p.id,L,w));const g=$('#affg');if(!g)return;const i=new Image();i.src=URL.createObjectURL(AFF[AFF.length-1]);i.alt='Affiche de '+p.name;i.style.width='100%';g.append(i);}
+    $('#affp').textContent=`${AFF.length} affiches prêtes, au format A4.`;const b=$('[data-c=garder]');b.disabled=false;b.textContent=`Enregistrer les ${AFF.length} affiches`;}
+  catch(e){console.error(e);const t=$('#affp');if(t)t.textContent='Une affiche n’a pas pu être créée. Ferme et réessaie.';}
+}
+async function garder(){
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:AFF})){try{return await navigator.share({files:AFF});}catch(e){if(e.name==='AbortError')return;}}
+  for(const f of AFF){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}
+}

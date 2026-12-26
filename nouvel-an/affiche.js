@@ -78,5 +78,13 @@ const Affiche=(()=>{
       F(80);F(Math.min(80,80*(cw-34)/g.measureText(o.name).width));g.textAlign='center';g.fillStyle=INK;g.fillText(o.name,cx,GY+92);g.textAlign='left';});
     return cv;
   }
-  return {draw};
+  // Fichier PNG de l'affiche d'un joueur : pl = joueurs, words = {auteur: texte}. Recap doit être chargé.
+  const slug=s=>s.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'joueur';
+  async function file(id,pl,words){
+    await Promise.all(['40px Pix','500 40px Bri','600 40px Bri','700 40px Bri'].map(f=>document.fonts.load(f)));
+    const n=pl.length,p=pl.find(x=>x.id===id),rank=Recap.rank(id),k=rank===1?0:n>2&&Recap.isLast(id)?5:Math.min(rank-1,4),m=MESSAGES[k],o={...m.o};if(o.arms==='up'||o.arms==='cup')o.arms='joie';
+    const c=document.createElement('canvas');draw(c,{name:p.name,av:p,rank,last:k===5,n,msg:{...m,d:n===6?m.d:m.d.replace('les cinq autres','les autres')},pose:o,...Recap.poster(id),words:pl.filter(q=>q.id!==id).map(q=>({av:q,name:q.name,t:words[q.id]||''}))});
+    const b=await new Promise(r=>c.toBlob(r,'image/png'));c.width=c.height=1;return new File([b],`affiche-${slug(p.name)}.png`,{type:'image/png'});
+  }
+  return {draw,file};
 })();
