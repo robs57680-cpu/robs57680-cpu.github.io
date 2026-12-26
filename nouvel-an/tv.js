@@ -131,7 +131,7 @@ function trophies(r){
 function podium(){
   const r=ranks().sort((a,b)=>b.score-a.score),T=trophies(r),n=r.length,order=[...r];const arr=[];order.forEach((x,i)=>i%2?arr.unshift(x):arr.push(x));
   const el=$('#podium');el.innerHTML='<h2>Et le classement final est…</h2><div class="steps">'+arr.map(x=>`<div class="step" data-r="${x.rank}" style="--c:${x.av.color}"><div class="nm">${esc(x.av.name)}</div><div class="tr">${esc(T[x.id])}</div><canvas data-av="${x.id}" data-o='${JSON.stringify(x.rank===1?{...HAPPY,crown:1}:HAPPY)}'></canvas><div class="bl" style="height:calc(var(--u)*${Math.max(7,24-(x.rank-1)*3.6)})">${x.rank}<small>${plur(x.score)}</small></div></div>`).join('')+'</div>';paintAll(el);el.hidden=false;
-  const rs=[...new Set(r.map(x=>x.rank))].sort((a,b)=>b-a);let t=1200;rs.forEach(k=>{if(k===1){setTimeout(()=>snd.drum(),t);t+=2200;}setTimeout(()=>{el.querySelectorAll(`[data-r="${k}"]`).forEach(e=>e.classList.add('on'));if(k===1){snd.fan();scene.fireworks(true);const w=r.filter(x=>x.rank===1).map(x=>x.av.name);el.querySelector('h2').textContent=(w.length>1?'Victoire partagée : ':'Victoire de ')+w.join(' et ')+' !';}else snd.pop();},t);t+=1900;});
+  const rs=[...new Set(r.map(x=>x.rank))].sort((a,b)=>b-a);let t=1200;rs.forEach(k=>{if(k===1){setTimeout(()=>snd.drum(),t);t+=2200;}setTimeout(()=>{el.querySelectorAll(`[data-r="${k}"]`).forEach(e=>e.classList.add('on'));if(k===1){snd.fan();scene.fireworks(true);const w=r.filter(x=>x.rank===1).map(x=>x.av.name);el.querySelector('h2').textContent=(w.length>1?'Victoire partagée : ':/^[aeiouyhàâéèêëîïôù]/i.test(w[0])?'Victoire d’':'Victoire de ')+w.join(' et ')+' !';}else snd.pop();},t);t+=1900;});
 }
 
 /* ---------- photos ---------- */

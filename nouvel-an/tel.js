@@ -46,7 +46,7 @@ const V={
     if(S.phase==='finale'&&!S.cur)return `<h2>La finale est jouée</h2><p>Rassemble tout le monde devant la télé, puis révèle le classement.</p>${btn('reveal','Révéler le vainqueur','big')}`;
     if(S.phase==='podium')return `<h2>Le podium est à l’écran</h2>${btn('slides','Lancer le diaporama photos','big')}${btn('resume','Continuer à jouer','full')}`;
     const c=S.cur;let h='';
-    if(c){const k=(CATS[c.cat]||CATS.perso)[1];h=`<div class="cur" style="--k:${k}"><h2>${esc(c.title)}</h2><p>${esc(c.kind==='roue'?P(c.who[0])?.name+' : '+c.txt:c.txt)}</p>${c.adv?`<p>${esc(c.adv)}</p>`:''}`;
+    if(c){const k=(CATS[c.cat]||CATS.perso)[1];h=`<div class="cur" style="--k:${k}"><h2>${esc(c.title)}</h2><p>${esc(c.kind==='roue'?(spun(c)?P(c.who[0])?.name+' : '+c.txt:'La roue tourne sur la télé…'):c.txt)}</p>${c.adv?`<p>${esc(c.adv)}</p>`:''}`;
       if(c.kind==='roue')h+=btn('cancel','C’est vu, on continue','big full');
       else if(c.kind==='photo')h+=btn('goto','Prendre la photo','big full')+btn('cancel','Passer cette photo','full');
       else{
@@ -88,8 +88,9 @@ const V={
       <details id="d4"><summary>Défis actifs (${DEFIS.length+S.custom.length-S.off.length})</summary>${[...S.custom,...DEFIS].map(d=>`<div class="row"><span class="n">${esc(d.t)}<small>${(CATS[d.cat]||CATS.perso)[0]}${S.used.includes(d.id)?', déjà joué':''}</small></span>${d.cat==='perso'?btn('deld','Supprimer','no',`data-id="${d.id}"`):btn('tog',S.off.includes(d.id)?'Désactivé':'Actif',S.off.includes(d.id)?'':'ok',`data-id="${d.id}"`)}</div>`).join('')}</details>
       ${btn('reset','Tout remettre à zéro','no full','style="margin-top:22px"')}`;},
 };
-let wi=0,curAt=0;
+const spun=c=>Date.now()+off-c.at>9800;let wi=0,curAt=0,spunAt=0;
 function clock(){if(!S)return;const now=Date.now()+off,c=S.cur;if((c?.at||0)!==curAt&&(!c||!curAt||Math.abs((c.at||0)-curAt)>9000)){curAt=c?.at||0;sel=[];wi=0;}
+  if(c?.kind==='roue'&&spunAt!==c.at&&spun(c)){spunAt=c.at;draw();}
   const t=$('#tm');if(t&&c)t.textContent=c.start?Math.max(0,Math.ceil(c.secs-(now-c.start)/1000)):c.secs;
   const n=$('#next');if(n){const s=Math.max(0,Math.round((S.nextAt-now)/1000));n.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}}
 setInterval(clock,250);
