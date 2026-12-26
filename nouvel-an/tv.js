@@ -274,6 +274,7 @@ const CMD={
   del(a){S.custom=S.custom.filter(c=>c.id!==a.id);changed(false);},
   set(a){for(const k of ['min','max','vol','pen'])if(typeof a[k]==='number')S.set[k]=a[k];if(S.set.max<S.set.min)S.set.max=S.set.min;if((a.min||a.max)&&S.phase==='live'&&!S.paused)schedule();changed(false);if('vol'in a)snd.pop();},
   slides(){shuffle(photos).slice(0,25).forEach(p=>showPhoto(p,5000));},skip(){nextSplash();},
+  update(){updateApp();},
   mid(){if(partyTill)return;midAlert('10');setTimeout(()=>{splashQ=[];nextSplash();mock=Date.now()+12000;},6000);},
   finale(){if(S.phase!=='live')return;S.cur=null;S.phase='finale';splashQ=[];nextSplash();open_(FINALE);changed(false);},
   reveal(){if(S.phase!=='finale')return;S.cur=null;S.phase='podium';splashQ=[];nextSplash();changed(false);podium();},
@@ -284,7 +285,7 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 
 /* ---------- liaisons ---------- */
 let peer,conns=new Set(),bc;
-const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
+const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
 function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='up')upload(m,reply);else run(m);}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
@@ -328,6 +329,8 @@ $('#here').onclick=()=>window.open('telecommande.html'+location.search+'#local',
 document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')toggleQR();});
 $('#camok').onclick=async e=>{const b=e.currentTarget;b.textContent='Demande en cours…';const ok=await camOn();setTimeout(()=>{if(!pose&&!S.cur?.cam)camOff();},1200);b.textContent=ok?'Caméra prête !':'Caméra refusée : vérifie les réglages';push();};
 if(S.albOn)albumServe();
+async function verUi(){await checkVersion();const old=NEWV>VERSION;$('#ver span').textContent=`Version ${VERSION}`+(old?` : la version ${NEWV} est disponible`:NEWV?' : à jour':'');$('#ver').classList.toggle('old',old);$('#ver button').hidden=!old;push();}
+$('#ver button').onclick=updateApp;verUi();setInterval(verUi,120000);
 setInterval(()=>{const now=Date.now();midnight(now);renderCur();camTick(now);
   if(S.phase==='live'&&!S.paused&&!S.cur&&!splashing&&!pose&&!partyTill&&!mock&&now>=S.nextAt&&!quiet()&&$('#start').hidden)launch();},100);
 setInterval(ui,1000);setInterval(push,8000);

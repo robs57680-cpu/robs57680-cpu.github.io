@@ -95,7 +95,7 @@ const V={
     return `<p>Chacun lit sa mission en secret sur ce téléphone. Dès qu’elle est réussie ou démasquée, la suivante arrive. 3 missions par personne.</p>`+S.players.map(p=>{const m=S.m[p.id];return `<div class="row">${av(p.id)}<span class="n">${esc(p.name)}<small>${!S.miss[p.id]?'Missions terminées':(m.read?'En cours':'À lire')+` : mission ${m.done+1} sur ${m.max}`}</small></span>${S.miss[p.id]?btn('mread','Lire',m.read?'':'ok',`data-id="${p.id}"`)+btn('mend','Valider','',`data-id="${p.id}"`):''}</div>`;}).join('')+(S.set.pen?btn('wrong','Fausse accusation (-1 point)','full'):'');},
   photo(){const t=S.cur?.kind==='photo'?S.cur.title:S.cur?.kind==='final'?'Le classement final':S.cur?.cam?S.cur.title:'';if(t!==lastT){theme=t;lastT=t;}
     return `<h2>Envoyer une photo</h2>${pend.length?`<p>Envoi en cours : ${pend.length}</p>`:''}<input type="text" id="theme" maxlength="60" placeholder="Légende (facultatif)" value="${esc(theme)}">${btn('cam','Prendre une photo','big full')}${btn('file','Choisir dans mes photos','full')}${btn('selfie',S.pose?'Photo en cours…':'Photo avec la caméra de l’écran (10 s)','full',`data-s="10" ${S.pose?'disabled':''}`)}<p style="margin-top:12px">Elle est envoyée et gardée en qualité d’origine. Elle s’affiche en grand sur la télé, puis tourne dans un coin de l’écran. ${S.photos} photo${S.photos>1?'s':''} pour l’instant.</p>${btn('slides','Lancer le diaporama','full',S.photos?'':'disabled')}${albumBtn()}`;},
-  reglages(){const s=S.set;return `<h2>Rythme et son</h2><label>Un défi toutes les… <select id="rythme">${[[5,10],[8,15],[10,20],[15,30],[20,30],[30,45]].map(([a,b])=>`<option value="${a},${b}" ${s.min===a&&s.max===b?'selected':''}>${a} à ${b} min</option>`).join('')}</select></label>
+  reglages(){const s=S.set,nv=Math.max(NEWV,S.newv||0),lv=(n,v,c)=>`<div class="row"><span class="n">${n}<small>Version ${v||'ancienne'}${nv?(v>=nv?', à jour':`, la ${nv} est disponible`):''}</small></span>${v>=nv?'':btn(c,'Mettre à jour','ok')}</div>`;return `<h2>Version de l’appli</h2>${lv('Écran',S.ver||0,'updtv')}${lv('Ce téléphone',VERSION,'updme')}<h2>Rythme et son</h2><label>Un défi toutes les… <select id="rythme">${[[5,10],[8,15],[10,20],[15,30],[20,30],[30,45]].map(([a,b])=>`<option value="${a},${b}" ${s.min===a&&s.max===b?'selected':''}>${a} à ${b} min</option>`).join('')}</select></label>
       <label>Volume <input type="range" id="vol" min="0" max="1" step=".1" value="${s.vol}"></label>
       <label>Fausse accusation <select id="pen"><option value="0">Sans conséquence</option><option value="1" ${s.pen?'selected':''}>Fait perdre 1 point</option></select></label>
       ${btn('mid','Tester l’alerte de minuit','full')}${btn('selfie','Tester la caméra de l’écran','full','data-s="5" data-test="1"')}
@@ -130,6 +130,7 @@ const keep=()=>{const n=$('#en');if(n)edit.name=n.value;};
 /* ---------- actions ---------- */
 const go=(c,a)=>{const r=send(c,a);if(r&&navigator.vibrate)navigator.vibrate(20);return r;};
 const A={
+  updtv(){go('update');toast('L’écran se recharge…');},updme(){updateApp();},
   close:hide,yes(){const f=ask.fn;hide();f();},
   edit(d){edit={...P(d.id)};editor();},ed(d){keep();edit[d.k]=+d.v;editor();},edc(d){keep();edit.color=d.v;editor();},edt(d){keep();edit[d.k]=edit[d.k]?0:1;editor();},
   eds(){keep();edit.name=edit.name.trim()||'Joueur';if(go('players',{list:S.players.map(p=>p.id===edit.id?edit:p)}))hide();},edd(){if(go('players',{list:S.players.filter(p=>p.id!==edit.id)}))hide();},
@@ -167,3 +168,4 @@ function shrink(f){const u=URL.createObjectURL(f),mo=(f.size/1048576).toFixed(1)
   ask.fn=()=>{setTimeout(()=>URL.revokeObjectURL(u),1000);pend.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),file:f,theme,type:f.type||'image/jpeg',n:Math.max(1,Math.ceil(f.size/PART)),ok:0,next:0,run:0});theme='';if(online)flush();else toast('Elle partira dès que la télé sera reconnectée.');draw(true);};}
 
 draw();
+checkVersion().then(()=>draw());setInterval(()=>checkVersion(),120000);
