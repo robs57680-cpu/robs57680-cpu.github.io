@@ -68,5 +68,8 @@ header{cursor:pointer}
 #ver{position:absolute;right:calc(var(--u)*2);bottom:calc(var(--u)*1.2);display:flex;align-items:center;gap:1em;font:400 calc(var(--u)*1.6) Pix;color:var(--mint)}#ver.old{color:var(--sun)}
 #ver.old{bottom:auto;top:calc(var(--u)*1.2)}
 #quit{position:absolute;left:calc(var(--u)*1.2);bottom:calc(var(--u)*1.2);font-size:calc(var(--u)*1.4);font-weight:500;background:var(--red);color:#fff;z-index:9}
-#rq{position:absolute;left:calc(var(--u)*1.4);top:calc(var(--u)*1.4);display:flex;align-items:center;gap:calc(var(--u)*1.2)}#rq .q svg{width:calc(var(--u)*11.5);height:auto;display:block}#rq p{font-size:calc(var(--u)*1.25);line-height:1.35;color:var(--dim)}#rq b{font:400 calc(var(--u)*2) Pix;color:var(--sun)}
-#stage.rq #album{padding-top:calc(var(--u)*13.5);padding-bottom:calc(var(--u)*2)}#stage.rq #album h2{font-size:calc(var(--u)*6)}#stage.rq #album p{margin-top:.7em;font-size:calc(var(--u)*1.9)}#stage.rq #card{padding-top:calc(var(--u)*13.5);padding-bottom:calc(var(--u)*2);gap:calc(var(--u)*1.2)}#stage.rq #podium h2{font-size:calc(var(--u)*4.4);left:calc(var(--u)*36);right:calc(var(--u)*3);text-align:right}
+#rq{position:absolute;left:calc(var(--u)*2);top:0;width:calc(var(--u)*20)}
+#rq button{position:relative;z-index:1;width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--panel);color:#fff;font-size:calc(var(--u)*1.7);font-weight:400;padding:.55em .9em}#rq i{border:.38em solid transparent;border-top-color:var(--sun);border-bottom:0;transition:transform .25s}#rq.open i{transform:rotate(180deg)}
+#rqp{background:var(--panel);padding:0 calc(var(--u)*1.5);max-height:0;overflow:hidden;visibility:hidden;transition:max-height .35s ease-out,visibility 0s .35s}#rq.open #rqp{max-height:calc(var(--u)*30);visibility:visible;transition:max-height .35s ease-out}
+#rqp .q{padding-top:calc(var(--u)*.6)}#rqp svg{width:100%;height:auto;display:block}#rqp p{font-size:calc(var(--u)*1.35);line-height:1.35;color:#fff;padding:calc(var(--u)*1) 0 calc(var(--u)*1.4)}
+#album .q{transition:opacity .25s}#stage.rq #album .q{opacity:0}

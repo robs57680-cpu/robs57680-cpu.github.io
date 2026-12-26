@@ -324,7 +324,10 @@ function qr(){const [svg,h]=qrSvg('telecommande.html',S.id);$('#qr').innerHTML=s
 function line(){const e=$('#line');e.innerHTML=S.players.map(p=>pl(p.id)).join('');paintAll(e);}
 // QR de secours : à la fin de partie, si la télécommande n'est plus reliée depuis quelques secondes
 let lostAt=0;
-function rescue(){if(conns.size)lostAt=0;else lostAt=lostAt||Date.now();const on=S.phase==='podium'&&!conns.size&&Date.now()-lostAt>4000&&$('#start').hidden,e=$('#rq');if(on&&e.dataset.id!==S.id){e.dataset.id=S.id;e.querySelector('.q').innerHTML=qrSvg('telecommande.html',S.id)[0].replace(/fill="white"/,'fill="#ffd23f"').replace(/fill="black"/,'fill="#160f2e"');}e.hidden=!on;$('#stage').classList.toggle('rq',on);}
+function rescue(){if(conns.size)lostAt=0;else lostAt=lostAt||Date.now();const on=S.phase==='podium'&&!conns.size&&Date.now()-lostAt>4000&&$('#start').hidden,e=$('#rq');if(on&&e.dataset.id!==S.id){e.dataset.id=S.id;e.querySelector('.q').innerHTML=qrSvg('telecommande.html',S.id)[0].replace(/fill="white"/,'fill="#ffd23f"').replace(/fill="black"/,'fill="#160f2e"');}e.hidden=!on;if(!on)unfold(false);}
+// Bandeau replié : le code ne se montre qu'au toucher, et le QR des photos s'efface pendant ce temps
+function unfold(o){$('#rq').classList.toggle('open',o);$('#stage').classList.toggle('rq',o);$('#rq button').setAttribute('aria-expanded',o);clearTimeout(unfold.t);if(o)unfold.t=setTimeout(()=>unfold(false),45000);}
+$('#rq button').onclick=()=>unfold(!$('#rq').classList.contains('open'));
 function ui(){
   rescue();
   albumUi();if($('#quit'))$('#quit').hidden=S.phase==='podium'&&!S.cur&&!S.albShow;
