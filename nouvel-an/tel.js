@@ -9,9 +9,13 @@ let peer,conn,bc,last=0,timer;
 const dev=new URLSearchParams(location.search).get('peer'),PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
 function net(on,t){online=on;const e=$('#net');e.textContent=t||(on?'Télé connectée':'Reconnexion…');e.className=on?'ok':'wait';}
 function raw(m){if(local)bc.postMessage(m);else if(conn?.open)conn.send(m);}
-function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='snap'){SNAP=m;draw();}if(m.t==='msg')toast(m.m);if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){toast('Photo affichée sur la télé !');draw();}}}
+function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='snap'){SNAP=m;draw();}if(m.t==='msg')toast(m.m);if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){$('#net').textContent='Télé connectée';toast('Photo affichée sur la télé !');flush();draw();}}if(m.t==='upOk')acked(m);}
 function send(c,a){if(!online){toast('Pas de liaison avec la télé, réessaie dans un instant.');return false;}raw({t:'cmd',c,a});return true;}
-function flush(){pend.forEach(p=>raw({t:'cmd',c:'photo',a:p}));}
+// Envoi par morceaux, une photo à la fois, 4 morceaux d'avance ; reprise complète après une coupure
+const PART=196608;let run=0;
+function flush(){const p=pend[0];if(!p)return;run++;p.run=run;p.ok=0;p.next=0;for(let k=0;k<4;k++)part(p);}
+async function part(p){if(p.next>=p.n)return;const i=p.next++,r=p.run;try{const buf=await p.file.slice(i*PART,(i+1)*PART).arrayBuffer();if(p.run===r&&pend.includes(p))raw({t:'up',id:p.id,i,n:p.n,type:p.type,theme:p.theme,buf});}catch(e){pend=pend.filter(x=>x!==p);toast('Cette photo ne peut pas être lue.');flush();}}
+function acked(m){const p=pend[0];if(p?.id!==m.id)return;p.ok++;$('#net').textContent=`Photo ${Math.min(99,Math.round(p.ok/p.n*100))} %`;part(p);}
 function dial(){
   clearTimeout(timer);if(!window.Peer)return net(false,'Recharge la page');
   try{peer?.destroy();}catch(e){}conn=null;const p=peer=new Peer({...PO,debug:0});
@@ -19,7 +23,7 @@ function dial(){
   p.on('open',()=>{const c=conn=p.connect(id,{reliable:true});c.on('open',()=>c.send({t:'hello'}));c.on('data',got);c.on('close',()=>retry());c.on('error',()=>retry());clearTimeout(timer);timer=setTimeout(()=>{if(p===peer&&!online)dial();},12000);});
   p.on('error',e=>{if(!(e.type==='network'&&conn?.open))retry(e.type==='peer-unavailable'?4000:3000);});
 }
-if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||['photoOk','snap','msg'].includes(e.data.t))got(e.data);};raw({t:'hello'});}
+if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||['photoOk','snap','msg','upOk'].includes(e.data.t))got(e.data);};raw({t:'hello'});}
 else if(id)dial();
 setInterval(()=>{raw({t:'ping'});if(online&&Date.now()-last>13000){net(false);if(!local)dial();else raw({t:'hello'});}},4000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake();if(!local&&id&&(Date.now()-last>6000||!conn?.open)){net(false);dial();}});
@@ -90,7 +94,7 @@ const V={
   missions(){if(S.phase==='setup')return '<p>Les missions sont distribuées quand la soirée commence.</p>';if(S.phase!=='live')return '<p>Les missions sont terminées.</p>';
     return `<p>Chacun lit sa mission en secret sur ce téléphone. Dès qu’elle est réussie ou démasquée, la suivante arrive. 3 missions par personne.</p>`+S.players.map(p=>{const m=S.m[p.id];return `<div class="row">${av(p.id)}<span class="n">${esc(p.name)}<small>${!S.miss[p.id]?'Missions terminées':(m.read?'En cours':'À lire')+` : mission ${m.done+1} sur ${m.max}`}</small></span>${S.miss[p.id]?btn('mread','Lire',m.read?'':'ok',`data-id="${p.id}"`)+btn('mend','Valider','',`data-id="${p.id}"`):''}</div>`;}).join('')+(S.set.pen?btn('wrong','Fausse accusation (-1 point)','full'):'');},
   photo(){const t=S.cur?.kind==='photo'?S.cur.title:S.cur?.kind==='final'?'Le classement final':S.cur?.cam?S.cur.title:'';if(t!==lastT){theme=t;lastT=t;}
-    return `<h2>Envoyer une photo</h2>${pend.length?`<p>Envoi en cours : ${pend.length}</p>`:''}<input type="text" id="theme" maxlength="60" placeholder="Légende (facultatif)" value="${esc(theme)}">${btn('cam','Prendre une photo','big full')}${btn('file','Choisir dans mes photos','full')}${btn('selfie',S.pose?'Photo en cours…':'Photo avec la caméra de l’écran (10 s)','full',`data-s="10" ${S.pose?'disabled':''}`)}<p style="margin-top:12px">Elle s’affiche en grand sur la télé, puis tourne dans un coin de l’écran. ${S.photos} photo${S.photos>1?'s':''} pour l’instant.</p>${btn('slides','Lancer le diaporama','full',S.photos?'':'disabled')}${albumBtn()}`;},
+    return `<h2>Envoyer une photo</h2>${pend.length?`<p>Envoi en cours : ${pend.length}</p>`:''}<input type="text" id="theme" maxlength="60" placeholder="Légende (facultatif)" value="${esc(theme)}">${btn('cam','Prendre une photo','big full')}${btn('file','Choisir dans mes photos','full')}${btn('selfie',S.pose?'Photo en cours…':'Photo avec la caméra de l’écran (10 s)','full',`data-s="10" ${S.pose?'disabled':''}`)}<p style="margin-top:12px">Elle est envoyée et gardée en qualité d’origine. Elle s’affiche en grand sur la télé, puis tourne dans un coin de l’écran. ${S.photos} photo${S.photos>1?'s':''} pour l’instant.</p>${btn('slides','Lancer le diaporama','full',S.photos?'':'disabled')}${albumBtn()}`;},
   reglages(){const s=S.set;return `<h2>Rythme et son</h2><label>Un défi toutes les… <select id="rythme">${[[5,10],[8,15],[10,20],[15,30],[20,30],[30,45]].map(([a,b])=>`<option value="${a},${b}" ${s.min===a&&s.max===b?'selected':''}>${a} à ${b} min</option>`).join('')}</select></label>
       <label>Volume <input type="range" id="vol" min="0" max="1" step=".1" value="${s.vol}"></label>
       <label>Fausse accusation <select id="pen"><option value="0">Sans conséquence</option><option value="1" ${s.pen?'selected':''}>Fait perdre 1 point</option></select></label>
@@ -156,9 +160,10 @@ const A={
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;document.activeElement?.blur();scrollTo(0,0);return draw(true);}const b=e.target.closest('[data-c]');if(b&&A[b.dataset.c])A[b.dataset.c](b.dataset);});
 document.addEventListener('input',e=>{if(e.target.id==='gname')gname=e.target.value;if(e.target.id==='theme')theme=e.target.value;});
 document.addEventListener('change',e=>{const v=e.target.value;if(e.target.id==='rythme'){const[a,b]=v.split(',').map(Number);go('set',{min:a,max:b});e.target.blur();}if(e.target.id==='vol'){go('set',{vol:+v});e.target.blur();}if(e.target.id==='pen'){go('set',{pen:+v});e.target.blur();}
-  if(e.target.type==='file'){const f=e.target.files[0];e.target.value='';if(f)shrink(f);}});
-async function shrink(f){const u=URL.createObjectURL(f),im=new Image();im.src=u;try{await im.decode();}catch(e){URL.revokeObjectURL(u);return toast('Cette image ne peut pas être lue.');}
-  const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const src=c.toDataURL('image/jpeg',.82);
-  show(`<h2>Envoyer cette photo ?</h2><img class="prev" src="${src}" alt="Aperçu"><p style="margin-top:8px">${esc(theme)}</p><div class="g2">${btn('close','Annuler')}${btn('yes','Envoyer','ok')}</div>`);
-  ask.fn=()=>{const p={id:Date.now()+'-'+Math.random().toString(36).slice(2),src,theme};pend.push(p);theme='';if(online)raw({t:'cmd',c:'photo',a:p});else toast('Elle partira dès que la télé sera reconnectée.');draw(true);};}
+  if(e.target.type==='file'){const f=e.target.files[0];if(f)shrink(new File([f],f.name,{type:f.type}));e.target.value='';}});
+// Le fichier d'origine part tel quel, sans recompression
+function shrink(f){const u=URL.createObjectURL(f),mo=(f.size/1048576).toFixed(1).replace('.',',');
+  show(`<h2>Envoyer cette photo ?</h2><img class="prev" src="${u}" alt="Aperçu"><p style="margin-top:8px">${esc(theme)}</p><p>Qualité d’origine, ${mo} Mo</p><div class="g2">${btn('close','Annuler')}${btn('yes','Envoyer','ok')}</div>`);
+  ask.fn=()=>{setTimeout(()=>URL.revokeObjectURL(u),1000);pend.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),file:f,theme,type:f.type||'image/jpeg',n:Math.max(1,Math.ceil(f.size/PART)),ok:0,next:0,run:0});theme='';if(online)flush();else toast('Elle partira dès que la télé sera reconnectée.');draw(true);};}
+
 draw();

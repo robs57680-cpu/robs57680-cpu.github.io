@@ -2,8 +2,8 @@
 const $=q=>document.querySelector(q), rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const KEY='course-nouvel-an', SIREN=4200;
-const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:15,max:30,vol:.7,pen:0},paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
-let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});
+const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
 let awake=false, mock=0, photos=[], splashQ=[], splashing=null, spinT=0;
 const scene=new Scene($('#race'),$('#tags'));
 
@@ -51,10 +51,11 @@ function launch(what){
   if(!d){
     const ny=DEFIS.find(x=>x.newyear);
     if(S.ny&&!S.used.includes(ny.id)&&!S.off.includes(ny.id))d=ny;
+    // séance photo : le 4e rendez-vous, soit environ toutes les heures
+    else if((S.since>=3||(S.since>=2&&Date.now()-S.photoAt>=50*60000))&&(d=chooseDefi('photo'))){}
     else if(d=eligible().find(x=>x.win&&!S.used.includes(x.id))){}
-    else{ // une séance photo tous les 3 défis environ, pour en avoir au moins 3 dans la soirée
-      if(S.since>=3||(S.since===2&&Math.random()<.5))d=chooseDefi('photo');
-      if(!d&&Math.random()<.15&&S.lastCat!=='roue')return wheel();
+    else{
+      if(Math.random()<.15&&S.lastCat!=='roue')return wheel();
       d=d||chooseDefi();}
   }
   if(d)d.cat==='photo'?shoot3(d):open_(d);
@@ -62,7 +63,7 @@ function launch(what){
 // Séance photo : 3 thèmes à la suite
 function shoot3(d){
   const L=[d];for(let k=0;k<2;k++){const o=eligible().filter(x=>x.cat==='photo'&&!L.includes(x));const u=o.filter(x=>!S.used.includes(x.id)),n=pick(u.length?u:o);if(n)L.push(n);}
-  S.cur={kind:'photo',id:d.id,cat:'photo',pts:0,who:[],themes:L.map(x=>x.id),i:0,title:d.t,txt:d.d,at:Date.now()};S.used.push(...S.cur.themes);S.lastCat='photo';S.since=0;S.shoots++;S.albShow=false;
+  S.cur={kind:'photo',id:d.id,cat:'photo',pts:0,who:[],themes:L.map(x=>x.id),i:0,title:d.t,txt:d.d,at:Date.now()};S.used.push(...S.cur.themes);S.lastCat='photo';S.since=0;S.photoAt=Date.now();S.shoots++;S.albShow=false;
   splash({cls:'siren',html:'<h2>PHOTOS !</h2>',ms:SIREN-200,snd:'siren'});changed(false);
 }
 function nextTheme(){const c=S.cur;if(c?.kind!=='photo')return;c.i++;const d=DEFIS.find(x=>x.id===c.themes[c.i]);if(!d)return closeCur();c.title=d.t;c.txt=d.d;}
@@ -170,18 +171,17 @@ const rolesHtml=()=>`<div class="roles">${roles().map((x,i)=>`<div class="role">
 let stream=null,camState='',camFor=0,pose=null,SNAP=null,camSec=-1;const vid=$('#cam video');
 async function camOn(){
   if(stream?.active)return true;
-  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}}});if(stream?.active){s.getTracks().forEach(t=>t.stop());return true;}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:3840},height:{ideal:2160}}});if(stream?.active){s.getTracks().forEach(t=>t.stop());return true;}
     stream=s;vid.srcObject=s;await vid.play().catch(()=>{});camState='ok';audio();return true;}
   catch(e){camState='ko';return false;}
 }
 function camOff(){stream?.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;if(awake)audio();}
 function grab(){
-  if(!stream?.active||!vid.videoWidth)return null;const k=Math.min(1,1600/Math.max(vid.videoWidth,vid.videoHeight)),c=document.createElement('canvas');c.width=Math.round(vid.videoWidth*k);c.height=Math.round(vid.videoHeight*k);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);
-  snd.snap();const f=$('#cam .flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');return c.toDataURL('image/jpeg',.85);
+  if(!stream?.active||!vid.videoWidth)return null;const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0,c.width,c.height);
+  snd.snap();const f=$('#cam .flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');return c.toDataURL('image/jpeg',.95);
 }
-const store=p=>{photos.push(p);idb(s=>s.add(p));};
 const tell=m=>{conns.forEach(c=>c.open&&c.send(m));bc?.postMessage(m);};
-function setSnap(src){const c=S.cur;if(!c?.cam)return;if(!src){c.camKo=true;return changed(false);}SNAP={at:c.at,src};c.snap=true;c.camKo=false;store({id:'s'+Date.now(),src,theme:c.title});camOff();tell({t:'snap',at:c.at,src});changed(false);}
+function setSnap(src){const c=S.cur;if(!c?.cam)return;if(!src){c.camKo=true;return changed(false);}SNAP={at:c.at,src};c.snap=true;c.camKo=false;store({id:'s'+Date.now(),blob:toBlob(src),theme:c.title});camOff();tell({t:'snap',at:c.at,src});changed(false);}
 const huntShot=()=>setSnap(grab());
 function camTick(now){
   const c=S.cur,el=$('#cam'),hunt=c?.cam&&now-c.at>=SIREN-300;
@@ -192,7 +192,7 @@ function camTick(now){
   let head='',num='',strip='';
   if(pose){const n=pose.end?Math.max(0,Math.ceil((pose.end-now)/1000)):'';num=n;head=`<h2>${esc(pose.theme)}</h2>`;if(c?.kind==='final')strip=rolesHtml();if(n!==''&&n!==camSec){camSec=n;if(n<=5&&n>0)snd.beep();}
     if(pose.end&&now>=pose.end){const p=pose,src=grab();pose=null;camSec=-1;
-      if(p.what==='snap')setSnap(src);else{camOff();if(!src)tell({t:'msg',m:'La photo n’a pas pu être prise, réessaie.'});else if(p.what==='test')showPhoto({src,theme:'Test réussi ! Cette photo n’est pas gardée.'},6000);else photo({id:'c'+Date.now(),src,theme:p.theme});}return;}}
+      if(p.what==='snap')setSnap(src);else{camOff();if(!src)tell({t:'msg',m:'La photo n’a pas pu être prise, réessaie.'});else if(p.what==='test')showPhoto({src,theme:'Test réussi ! Cette photo n’est pas gardée.'},6000);else photo({id:'c'+Date.now(),blob:toBlob(src),theme:p.theme});}return;}}
   else if(frozen)head='<h2>Qui a son objet ?</h2><p>Seuls ceux qui sont sur la photo avec leur objet gagnent 1 point.</p>';
   else{const r=Math.min(c.secs,Math.max(0,Math.ceil(c.secs-(now-c.start)/1000)));num=r;head=`<h2>${esc(c.title)}</h2><p>${r<=10?'Tous devant l’écran, objet bien visible !':nb(esc(c.txt))}</p>`;}
   const set=(q,h)=>{const e=el.querySelector(q);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;paintAll(e);}};
@@ -203,7 +203,7 @@ function camTick(now){
 let albPeer=null;
 function albumServe(){
   if(!window.Peer||albPeer)return;const p=albPeer=new Peer(S.alb,{...PO,debug:0});
-  p.on('connection',c=>c.on('data',m=>{if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||''}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);c.send({t:'ph',id:m.id,src:x?x.src:''});}}));
+  p.on('connection',c=>c.on('data',m=>{if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||'',type:x.blob.type,size:x.blob.size,n:Math.max(1,Math.ceil(x.blob.size/PART))}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);if(x&&m.i>=0)x.blob.slice(m.i*PART,(m.i+1)*PART).arrayBuffer().then(buf=>c.open&&c.send({t:'part',id:m.id,i:m.i,buf}));}}));
   p.on('disconnected',()=>setTimeout(()=>{if(albPeer===p&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},3000));
   p.on('error',e=>{if(e.type==='peer-unavailable'||p.open)return;setTimeout(()=>{if(albPeer===p){try{p.destroy();}catch(e){}albPeer=null;albumServe();}},6000);});
 }
@@ -215,9 +215,23 @@ $('#album').addEventListener('click',()=>CMD.album({on:false}));
 
 /* ---------- photos ---------- */
 const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null);};});
-idb(s=>s.getAll()).then(a=>{if(a)photos=[...a,...photos];push();});
-let polaI=-1;setInterval(()=>{const el=$('#pola');if(!photos.length||hidden()){el.hidden=true;return;}polaI=(polaI+1)%photos.length;el.hidden=false;el.querySelector('img').src=photos[polaI].src;el.querySelector('figcaption').textContent=photos[polaI].theme||'Souvenir';},11000);
-function photo(a){if(typeof a.src!=='string'||!a.src.startsWith('data:image/'))return;if(photos.some(p=>p.id===a.id))return;const p={id:a.id,src:a.src,theme:String(a.theme||'').slice(0,60)};store(p);const k=S.cur?.kind;showPhoto(p,k==='photo'?7000:12000,'pop');if(k==='photo')nextTheme();if(k==='final'){S.cur=null;S.albOn=S.albShow=true;albumServe();}changed(false);}
+navigator.storage?.persist?.().catch(()=>{});
+idb(s=>s.getAll()).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=await small(blob);}push();});
+let polaI=-1;setInterval(()=>{const el=$('#pola');if(!photos.some(p=>p.src)||hidden()){el.hidden=true;return;}do polaI=(polaI+1)%photos.length;while(!photos[polaI].src);el.hidden=false;el.querySelector('img').src=photos[polaI].src;el.querySelector('figcaption').textContent=photos[polaI].theme||'Souvenir';},11000);
+// L'original reste intact (blob) ; src est une copie réduite, seulement pour l'affichage à l'écran.
+const toBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'});};
+async function small(blob){const u=URL.createObjectURL(blob),im=new Image();im.src=u;try{await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));if(k===1)return u;
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!b)return u;URL.revokeObjectURL(u);return URL.createObjectURL(b);}catch(e){return u;}}
+async function store(p){if(photos.some(x=>x.id===p.id))return null;const q={id:p.id,theme:String(p.theme||'').slice(0,60),blob:p.blob,src:''};photos.push(q);p.blob.arrayBuffer().then(buf=>idb(s=>s.add({id:q.id,theme:q.theme,type:q.blob.type,buf})));q.src=await small(p.blob);return q;}
+async function photo(a){const p=await store(a);if(!p)return;const k=S.cur?.kind;showPhoto(p,k==='photo'?7000:12000,'pop');if(k==='photo')nextTheme();if(k==='final'){S.cur=null;S.albOn=S.albShow=true;albumServe();}changed(false);}
+// Réception d'un fichier par morceaux
+const PART=196608,ups=new Map();
+function upload(m,reply){
+  if(photos.some(p=>p.id===m.id))return reply({t:'photoOk',id:m.id});
+  if(!(m.n>0&&m.n<2000&&m.i>=0&&m.i<m.n)||!/^image\//.test(m.type))return;
+  let u=ups.get(m.id);if(!u||u.n!==m.n)ups.set(m.id,u={n:m.n,parts:[],got:0});if(!u.parts[m.i]){u.parts[m.i]=m.buf;u.got++;}reply({t:'upOk',id:m.id,i:m.i});
+  if(u.got===u.n){ups.delete(m.id);photo({id:m.id,theme:m.theme,blob:new Blob(u.parts,{type:m.type})});reply({t:'photoOk',id:m.id});}
+}
 const showPhoto=(p,ms,s)=>splash({cls:'photo',ms,snd:s,html:`<img src="${esc(p.src)}" alt=""><p>${esc(p.theme)}</p>`});
 
 /* ---------- commandes de la télécommande ---------- */
@@ -259,7 +273,7 @@ const CMD={
   add(a){if(a.t&&a.d){S.custom.push({id:'c'+Date.now(),cat:'perso',pts:a.pts===2?2:1,secs:Math.min(600,Math.max(0,+a.secs||0)),t:String(a.t).slice(0,40),d:String(a.d).slice(0,220)});changed(false);}},
   del(a){S.custom=S.custom.filter(c=>c.id!==a.id);changed(false);},
   set(a){for(const k of ['min','max','vol','pen'])if(typeof a[k]==='number')S.set[k]=a[k];if(S.set.max<S.set.min)S.set.max=S.set.min;if((a.min||a.max)&&S.phase==='live'&&!S.paused)schedule();changed(false);if('vol'in a)snd.pop();},
-  photo,slides(){shuffle(photos).slice(0,25).forEach(p=>showPhoto(p,5000));},skip(){nextSplash();},
+  slides(){shuffle(photos).slice(0,25).forEach(p=>showPhoto(p,5000));},skip(){nextSplash();},
   mid(){if(partyTill)return;midAlert('10');setTimeout(()=>{splashQ=[];nextSplash();mock=Date.now()+12000;},6000);},
   finale(){if(S.phase!=='live')return;S.cur=null;S.phase='finale';splashQ=[];nextSplash();open_(FINALE);changed(false);},
   reveal(){if(S.phase!=='finale')return;S.cur=null;S.phase='podium';splashQ=[];nextSplash();changed(false);podium();},
@@ -272,7 +286,7 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 let peer,conns=new Set(),bc;
 const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
-function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else{run(m);if(m.c==='photo')reply({t:'photoOk',id:m.a?.id});}}
+function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='up')upload(m,reply);else run(m);}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
 const qs=new URLSearchParams(location.search),dev=qs.get('peer');
 const PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
@@ -303,7 +317,7 @@ function ui(){
   const d=new Date();$('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   $('#go').textContent=live?'Reprendre la soirée':'Commencer la soirée';
 }
-function begin(){if(S.phase==='setup'){S.phase='live';deal();schedule();splash({snd:'fan',ms:5000,html:'<h2>À vos marques…</h2><p>Que la course commence !</p>'});}$('#start').hidden=true;changed(false);}
+function begin(){if(S.phase==='setup'){S.phase='live';S.photoAt=Date.now();deal();schedule();splash({snd:'fan',ms:5000,html:'<h2>À vos marques…</h2><p>Que la course commence !</p>'});}$('#start').hidden=true;changed(false);}
 let lock;async function wake(){try{lock=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&awake)wake();});
 for(const ev of ['pointerdown','click'])document.addEventListener(ev,()=>{awake=true;audio();if(!lock||lock.released)wake();setTimeout(ui,300);});
