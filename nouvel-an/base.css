@@ -1,0 +1,8 @@
+@font-face{font-family:Pix;src:url(lib/jersey-10-latin-400-normal.woff2);font-weight:400 700;size-adjust:128%}
+@font-face{font-family:Bri;src:url(lib/bricolage-grotesque-latin-wght-normal.woff2);font-weight:200 800}
+:root{--ink:#160f2e;--deep:#1d1748;--panel:#2a2266;--line:#4a3f96;--txt:#fff;--dim:#c4bdf0;--sun:#ffd23f;--mint:#3ee6a8;--red:#ff5d6c}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Bri,system-ui,sans-serif;color:var(--txt);background:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated}

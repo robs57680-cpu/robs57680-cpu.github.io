@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Course du Nouvel An</title><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path fill='%23ffd23f' d='M2 1h6v4H7v1H6v1h1v1H3V7h1V6H3V5H2z'/></svg>">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="tv.css"></head><body>
+<div id="stage">
+  <canvas id="race"></canvas><div id="tags"></div>
+  <header><h1>La Course du Nouvel An</h1><div id="chips"></div><time id="clock"></time></header>
+  <figure id="pola" hidden><img alt=""><figcaption></figcaption></figure>
+  <div id="feed"></div>
+  <section id="card" hidden></section>
+  <section id="wheel" hidden><canvas width="900" height="900"></canvas><div id="wtxt"></div></section>
+  <section id="podium" hidden></section>
+  <section id="splash" hidden></section>
+  <section id="mid" hidden></section>
+  <section id="start"><div class="box"><div>
+    <h2>La Course<br>du Nouvel An</h2>
+    <p id="hint">Scanne ce code avec ton téléphone : il devient la télécommande. Garde les deux appareils sur le même Wi-Fi.</p>
+    <p id="link" class="wait">Préparation de la connexion…</p>
+    <div class="row"><button id="go">Commencer la soirée</button><button id="here" class="ghost">Ouvrir la télécommande sur cet ordinateur</button></div>
+  </div><div id="qr"></div></div><div id="line"></div></section>
+</div>
+<script src="lib/peerjs.min.js"></script><script src="lib/qrcode.js"></script>
+<script src="data.js"></script><script src="secret.js"></script><script src="sprites.js"></script><script src="scene.js"></script><script src="tv.js"></script>
+</body></html>
