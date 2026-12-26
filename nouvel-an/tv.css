@@ -8,7 +8,7 @@ h1{font-size:calc(var(--u)*2.5);font-weight:700;text-shadow:0 .1em 0 var(--ink)}
 #chips{flex:1;display:flex;gap:.6em;justify-content:flex-end;font-size:calc(var(--u)*1.5)}
 .chip{background:var(--ink);padding:.3em .8em}.chip.hot{background:var(--red)}.chip.sun{background:var(--sun);color:var(--ink)}
 #tags{position:absolute;inset:0;pointer-events:none}
-.tag{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:.5em;font-size:calc(var(--u)*1.9);white-space:nowrap;background:var(--ink);padding-right:.5em;border-bottom:calc(var(--u)*.3) solid var(--c)}
+.tag{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:.5em;font-size:calc(var(--u)*1.8);white-space:nowrap;background:var(--ink);padding-right:.5em;border-bottom:calc(var(--u)*.3) solid var(--c)}
 .tag b{background:var(--c);color:var(--ink);min-width:1.5em;text-align:center;padding:.15em .3em}.tag i{font-style:normal;color:var(--sun);font-weight:700}.tag.off{opacity:.55}
 #feed{position:absolute;left:calc(var(--u)*2);top:calc(var(--u)*5.8);display:grid;gap:.35em;font-size:calc(var(--u)*1.35);max-width:55%}
 #feed div{background:rgba(22,15,46,.78);padding:.25em .7em;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
