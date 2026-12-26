@@ -22,3 +22,5 @@ input[type=text],textarea,select,input[type=number]{width:100%;background:var(--
 .hold{width:100%;min-height:210px;font-size:21px;background:var(--panel);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;margin:16px 0;line-height:1.35}.hold.show{background:#fff;color:var(--ink);font-family:Bri;font-weight:600;font-size:23px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);padding:13px 16px;z-index:30;font-weight:600;text-align:center}
 .pv{text-align:center}.pv canvas{width:144px}.prev{width:100%;max-height:44vh;object-fit:contain;background:var(--deep)}.wl{font:700 23px/1.6 Pix;color:#fff;margin-top:8px}summary{font:500 18px Pix;padding:13px 0;cursor:pointer}
+
+.mt{flex-wrap:wrap}.mt .n{flex:1 1 100%}.mt button{flex:1}.mt.out .n{opacity:.5;text-decoration:line-through}
