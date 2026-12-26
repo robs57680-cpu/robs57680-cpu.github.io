@@ -2,7 +2,7 @@
 // cat : vitesse adresse physique duel tete spectacle equipe photo
 // secs : durée du chrono · team : 2 (duos) ou 3 (trios) · calm:false = pas proposé après minuit
 const DEFIS = [
-  {id:1,cat:'vitesse',pts:1,t:'Chasse à la couleur',d:'Rapportez un objet {couleur}. Le premier revenu gagne !'},
+  {id:1,cat:'vitesse',pts:1,secs:60,auto:1,q:'Qui a rapporté son objet à temps ?',t:'Chasse à la couleur',d:'1 minute pour rapporter un objet {couleur}, un par personne. Tous ceux qui reviennent à temps gagnent 1 point !'},
   {id:2,cat:'vitesse',pts:1,t:'Antiquité',d:"Rapportez un objet plus vieux que l'hôte. Le premier revenu gagne !"},
   {id:3,cat:'vitesse',pts:1,t:'La bonne lettre',d:'Trouvez un objet qui commence par la lettre {lettre}. Le premier gagne !'},
   {id:4,cat:'vitesse',pts:1,secs:30,t:'Microscopique',d:"30 secondes pour rapporter l'objet le plus petit possible."},
@@ -26,6 +26,8 @@ const DEFIS = [
   {id:20,cat:'physique',pts:1,t:'La statue',d:'Plus personne ne bouge. Le dernier immobile gagne !'},
   {id:21,cat:'physique',pts:1,t:'Défilé littéraire',d:'Traversez le salon avec un livre sur la tête. Le premier arrivé sans le faire tomber gagne.'},
   {id:22,cat:'physique',pts:1,calm:false,t:'Sans les mains',d:'Assis par terre, relevez-vous sans utiliser les mains. Le premier debout gagne.'},
+  // win : créneaux en minutes depuis minuit où ce défi passe en priorité (22 h 45 à 23 h 30, 0 h 25 à 1 h 30)
+  {id:48,cat:'physique',pts:2,win:[[1365,1410],[25,90]],q:'Qui a tenu les 3 danses ?',t:'Marathon Just Dance',d:'Enchaînez 3 danses de Just Dance sans vous arrêter. Tous ceux qui vont au bout gagnent 2 points !'},
 
   {id:23,cat:'duel',pts:2,t:'Pierre-feuille-ciseaux',d:'{A} contre {B}, en 3 manches gagnantes.'},
   {id:24,cat:'duel',pts:2,t:'Bataille de regards',d:'{A} contre {B}. Le premier qui cligne des yeux a perdu.'},

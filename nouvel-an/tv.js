@@ -36,7 +36,8 @@ const mday=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
 const after=()=>S.ny||(new Date().getHours()<12);
 const quiet=()=>{const m=mday();return m>=1420||m<15;};
 function schedule(min){const a=S.set.min,b=Math.max(a,S.set.max);S.nextAt=Date.now()+(min??(a+Math.random()*(b-a)))*60000;S.left=0;}
-function eligible(){const n=act().length;return all().filter(d=>!S.off.includes(d.id)&&!d.newyear&&(!after()||d.calm!==false)&&(d.cat!=='duel'||n>=2)&&(!d.team||n>=4));}
+const inWin=d=>{const m=mday();return d.win.some(([a,b])=>m>=a&&m<b);};
+function eligible(){const n=act().length;return all().filter(d=>!S.off.includes(d.id)&&!d.newyear&&(!d.win||inWin(d))&&(!after()||d.calm!==false)&&(d.cat!=='duel'||n>=2)&&(!d.team||n>=4));}
 function chooseDefi(kind){
   let e=eligible().filter(d=>kind?d.cat===kind:d.cat!=='photo'); if(!e.length)return null;
   let u=e.filter(d=>!S.used.includes(d.id)); if(!u.length){S.used=S.used.filter(id=>!e.find(d=>d.id===id));u=e;}
@@ -49,6 +50,7 @@ function launch(what){
   if(!d){
     const ny=DEFIS.find(x=>x.newyear);
     if(S.ny&&!S.used.includes(ny.id)&&!S.off.includes(ny.id))d=ny;
+    else if(d=eligible().find(x=>x.win&&!S.used.includes(x.id))){}
     else{const r=Math.random();if(r<.14&&S.lastCat!=='roue')return wheel();if(r<.28&&S.lastCat!=='photo')d=chooseDefi('photo');d=d||chooseDefi();}
   }
   if(d)open_(d);
@@ -59,8 +61,8 @@ function open_(d){
   if(d.judge)judge=kid&&Math.random()<.4?kid.id:ids[0];
   if(d.team){const k=Math.max(2,Math.floor(ids.length/d.team));teams=Array.from({length:k},()=>[]);ids.forEach((x,i)=>teams[i%k].push(x));}
   const txt=d.d.replace('{couleur}',pick(COULEURS)).replace('{lettre}',pick(LETTRES)).replace(/\{A\}/g,nm(who[0])).replace(/\{B\}/g,nm(who[1])).replace(/\{J\}/g,nm(judge));
-  const c=S.cur={kind:d.cat==='photo'?'photo':'defi',id:d.id,cat:d.cat,title:d.t,txt,pts:d.pts,who,teams,judge,secs:d.secs||0,sp:d.sp||'',at:Date.now()};
-  if(kid&&!judge&&d.cat==='vitesse'&&d.id!==8)c.adv=`${kid.name} part avec 5 secondes d'avance !`;
+  const c=S.cur={kind:d.cat==='photo'?'photo':'defi',id:d.id,cat:d.cat,title:d.t,txt,pts:d.pts,who,teams,judge,secs:d.secs||0,sp:d.sp||'',q:d.q||'',at:Date.now()};if(d.auto)c.start=c.at+SIREN;
+  if(kid&&!judge&&d.cat==='vitesse'&&d.id!==8&&!d.q)c.adv=`${kid.name} part avec 5 secondes d'avance !`;
   if(kid&&d.cat==='adresse')c.adv=`${kid.name} a droit à un essai de plus !`;
   if(d.sp==='seq')c.seq=Array.from({length:6},()=>rand(SEQ.length)).map((x,i,a)=>i&&x===a[i-1]?(x+1)%SEQ.length:x);
   if(d.sp==='minute')c.stops={};
@@ -96,7 +98,7 @@ function renderCur(){
     if(c.sp==='seq'&&c.start){ex=playing?`<div class="seq" style="background:${SEQ[c.seq[step]][1]}">${SEQ[c.seq[step]][0]}</div>`:'<h2>À vous ! Récitez.</h2>';if(playing)tone(330+c.seq[step]*90,0,.3);}
     if(c.stops&&c.start){const done=act().every(p=>c.stops[p.id]);ex='<div class="who">'+Object.entries(c.stops).sort((a,b)=>Math.abs(a[1]-60)-Math.abs(b[1]-60)).map(([i,s])=>pl(i).replace('</div>',`<br>${done?s.toFixed(1).replace('.',',')+' s':'stop !'}</div>`)).join('')+'</div>'+(done?'':'<p>Le chrono tourne, et il est secret…</p>');}
     card.innerHTML=`<div class="cat">${cn}</div>${c.pts?`<div class="pts">+${plur(c.pts)}</div>`:''}<h2>${nb(esc(c.title))}</h2><p>${nb(esc(c.txt))}</p>${c.adv?`<div class="adv">${nb(esc(c.adv))}</div>`:''}${ex}<div class="timer"></div>`;paintAll(card);}
-  const t=card.querySelector('.timer');if(c.secs){const r=c.start?Math.max(0,Math.ceil(c.secs-el/1000)):c.secs;t.textContent=r;t.classList.toggle('low',r<=5);if(c.start&&r!==lastSec){lastSec=r;if(r===0&&!c.over){c.over=true;snd.gong();save();push();}else if(r<=5&&r>0)snd.beep();}}
+  const t=card.querySelector('.timer');if(c.secs){const r=c.start?Math.min(c.secs,Math.max(0,Math.ceil(c.secs-el/1000))):c.secs;t.textContent=r;t.classList.toggle('low',r<=5);if(c.start&&r!==lastSec){lastSec=r;if(r===0&&!c.over){c.over=true;snd.gong();save();push();}else if(r<=5&&r>0)snd.beep();}}
 }
 
 /* ---------- missions secrètes : une file par joueur ---------- */

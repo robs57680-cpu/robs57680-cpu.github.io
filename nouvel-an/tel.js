@@ -57,13 +57,13 @@ const V={
         const running=c.stops&&c.start&&!act().every(p=>c.stops[p.id]);
         if(running)h+=`<p style="margin-top:10px">Touche chaque joueur quand il dit « stop ».</p><div class="who">${act().map(p=>pb(p,'stop',{dis:c.stops[p.id]})).join('')}</div>`;
         else{if(c.stops&&c.start){const b=Math.min(...Object.values(c.stops).map(x=>Math.abs(x-60)));if(!sel.length&&!c.seen){sel=Object.keys(c.stops).filter(i=>Math.abs(Math.abs(c.stops[i]-60)-b)<.05);}}
-          h+=`<p style="margin-top:12px">Qui gagne ${c.pts} point${c.pts>1?'s':''} ?</p>`+(c.teams?`<div class="g2">${c.teams.map((t,i)=>btn('team','Équipe '+(i+1)+'<br><small>'+t.map(x=>esc(P(x)?.name)).join(', ')+'</small>',t.every(x=>sel.includes(x))?'ok':'',`data-i="${i}"`)).join('')}</div>`:`<div class="who">${act().filter(p=>c.who.length!==2||c.who.includes(p.id)).map(p=>pb(p,'pick',{sel:sel.includes(p.id)})).join('')}</div>`)
+          h+=`<p style="margin-top:12px">${c.q?esc(c.q)+` (+${c.pts} chacun)`:`Qui gagne ${c.pts} point${c.pts>1?'s':''} ?`}</p>`+(c.teams?`<div class="g2">${c.teams.map((t,i)=>btn('team','Équipe '+(i+1)+'<br><small>'+t.map(x=>esc(P(x)?.name)).join(', ')+'</small>',t.every(x=>sel.includes(x))?'ok':'',`data-i="${i}"`)).join('')}</div>`:`<div class="who">${act().filter(p=>c.who.length!==2||c.who.includes(p.id)).map(p=>pb(p,'pick',{sel:sel.includes(p.id)})).join('')}</div>`)
           +`<div class="g2">${btn('win',sel.length?'Valider':'Personne ne gagne','ok')}${btn('everyone','Tout le monde')}</div>`;}
         if(S.phase==='live')h+=`<div class="g2">${btn('postpone','Pas maintenant (+5 min)')}${btn('cancel','Annuler ce défi')}</div>`;
       }h+='</div>';}
     else h=`<h2>${S.paused?'Défis en pause':S.quiet?'Pause de minuit':'Prochain défi'}</h2>${S.quiet?'<p>Pas de défi automatique de 23 h 40 à 0 h 15. Tu peux en lancer un toi-même.</p>':S.paused?'':'<div class="time" id="next"></div>'}
       ${btn('launch','Lancer un défi maintenant','big')}<div class="g2">${btn('postpone','Dans 5 min')}${btn('pause',S.paused?'Reprendre':'Mettre en pause')}</div>
-      <details id="d1"><summary>Choisir le type de défi</summary><div class="g2">${Object.entries(CATS).filter(([k])=>k!=='finale'&&(k!=='perso'||S.custom.length)).map(([k,v])=>btn('launch',v[0],'',`data-w="${k}"`)).join('')}${btn('launch','Roue du chaos','','data-w="roue"')}</div></details>`;
+      <details id="d1"><summary>Choisir le type de défi</summary><div class="g2">${Object.entries(CATS).filter(([k])=>k!=='finale'&&(k!=='perso'||S.custom.length)).map(([k,v])=>btn('launch',v[0],'',`data-w="${k}"`)).join('')}${btn('launch','Roue du chaos','','data-w="roue"')}${btn('launch','Just Dance','','data-w="48"')}</div></details>`;
     h+=`<h2>Classement</h2>`+[...S.players].sort((a,b)=>S.phase==='finale'?0:S.ranks[a.id]-S.ranks[b.id]).map(p=>`<div class="row">${av(p.id)}<span class="n">${esc(p.name)}${p.active?'':'<small>au repos</small>'}</span><span class="sc">${S.scores[p.id]??'?'}</span></div>`).join('');
     if(S.phase==='live')h+=btn('finale','Lancer la finale','big full','style="margin-top:20px"');
     return h+(S.splash?btn('skip','Passer l’annonce à l’écran','full'):'');},
@@ -91,7 +91,7 @@ const V={
 const spun=c=>Date.now()+off-c.at>9800;let wi=0,curAt=0,spunAt=0;
 function clock(){if(!S)return;const now=Date.now()+off,c=S.cur;if((c?.at||0)!==curAt&&(!c||!curAt||Math.abs((c.at||0)-curAt)>9000)){curAt=c?.at||0;sel=[];wi=0;}
   if(c?.kind==='roue'&&spunAt!==c.at&&spun(c)){spunAt=c.at;draw();}
-  const t=$('#tm');if(t&&c)t.textContent=c.start?Math.max(0,Math.ceil(c.secs-(now-c.start)/1000)):c.secs;
+  const t=$('#tm');if(t&&c)t.textContent=c.start?Math.min(c.secs,Math.max(0,Math.ceil(c.secs-(now-c.start)/1000))):c.secs;
   const n=$('#next');if(n){const s=Math.max(0,Math.round((S.nextAt-now)/1000));n.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}}
 setInterval(clock,250);
 
@@ -115,7 +115,7 @@ const A={
   edit(d){edit={...P(d.id)};editor();},ed(d){keep();edit[d.k]=+d.v;editor();},edc(d){keep();edit.color=d.v;editor();},edt(d){keep();edit[d.k]=edit[d.k]?0:1;editor();},
   eds(){keep();edit.name=edit.name.trim()||'Joueur';if(go('players',{list:S.players.map(p=>p.id===edit.id?edit:p)}))hide();},edd(){if(go('players',{list:S.players.filter(p=>p.id!==edit.id)}))hide();},
   addp(){let n=1;while(P('p'+n))n++;const u=S.players.map(p=>p.color);go('players',{list:[...S.players,{id:'p'+n,active:true,name:'Joueur '+n,color:Sprites.COLORS.find(c=>!u.includes(c))||'#25d0d8',skin:0,hair:n%8,style:n%7,hat:0}]});},
-  go(){go('start');},launch(d){go('launch',{what:d.w||null});},postpone(){go('postpone');},cancel(){go('cancel');},pause(){go('pause');},timer(){sel=[];go('timer');},stop(d){go('stop',{id:d.id});},
+  go(){go('start');},launch(d){go('launch',{what:/^\d+$/.test(d.w)?+d.w:d.w||null});},postpone(){go('postpone');},cancel(){go('cancel');},pause(){go('pause');},timer(){sel=[];go('timer');},stop(d){go('stop',{id:d.id});},
   goto(){tab='photo';theme=S.cur.title;draw(true);},words(){wi=(wi+1)%Math.floor(S.cur.words.length/5);draw(true);},
   pick(d){sel=sel.includes(d.id)?sel.filter(i=>i!==d.id):[...sel,d.id];draw(true);},team(d){const t=S.cur.teams[+d.i];sel=t.every(x=>sel.includes(x))?sel.filter(x=>!t.includes(x)):[...new Set([...sel,...t])];draw(true);},
   everyone(){const c=S.cur;sel=c.who.length===2?[...c.who]:act().map(p=>p.id);draw(true);},win(){if(go('resolve',{ids:sel}))sel=[];},
