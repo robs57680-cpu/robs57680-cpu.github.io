@@ -17,7 +17,8 @@ const Recap=(()=>{
     D={pl,ev,steps,st,fin:steps[steps.length-1]};if(place!==null)me(place);else if(!sel)sel=pl[0].id;if(!same){at=0;started=false;}if(open)show(open,!same);
   }
   const P=i=>D.pl.find(p=>p.id===i),order=s=>[...D.pl].sort((a,b)=>s.sc[b.id]-s.sc[a.id]);
-  function me(i){place=i;if(D){const o=order(D.fin);sel=(i<0?o[o.length-1]:o[Math.min(i,o.length-1)]).id;}}
+  function me(i){place=i;if(D&&P(i))sel=i;}
+  const rank=i=>D.fin.rk[i],isLast=i=>!D.pl.some(p=>D.fin.rk[p.id]>D.fin.rk[i]);
   const pose=(e,p,o)=>Sprites.paint(e,p,o);
   /* ---------- film ---------- */
   function film(){
@@ -70,5 +71,5 @@ const Recap=(()=>{
     box.onpointerdown=mv;box.onpointermove=mv;box.onpointerleave=()=>{tip.hidden=true;x.setAttribute('opacity',0);};
   }
   function show(k,fresh){const was=open;open=k;if(k!=='film')clearTimeout(timer);if(k==='film'&&(was!=='film'||fresh!==false)){film();if(play)tick(700);}if(k==='stats')stats();}
-  return {load,show,me};
+  return {load,show,me,rank,isLast};
 })();

@@ -17,7 +17,7 @@ function changed(anim=true){save();scene.set({players:ranks(),hidden:hidden()},a
 // k = famille (jeu, defi, mission, corr) et x = détails, pour le film de la soirée et les statistiques
 function addLog(label,d,k,x){S.log.push({id:Date.now()+'-'+rand(999),t:Date.now(),label,d,k,...(x?{x}:{})});}
 const addEv=(label,k)=>S.ev.push({t:Date.now(),label,k,at:S.cur?.at||0});
-const recap=()=>({t:'recap',pl:S.players,log:S.log,ev:S.ev,gages:S.gages});
+const recap=()=>({t:'recap',fini:S.phase==='podium',pl:S.players,log:S.log,ev:S.ev,gages:S.gages});
 
 const nb=h=>h.replace(/ ([!?:;»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
 /* ---------- sons ---------- */
