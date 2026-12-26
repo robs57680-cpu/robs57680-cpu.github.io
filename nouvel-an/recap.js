@@ -10,8 +10,8 @@ const Recap=(()=>{
     const same=D&&D.ev.length===ev.length;const raw=Object.fromEntries(pl.map(p=>[p.id,0])),steps=[{sc:{...raw},rk:Object.fromEntries(pl.map(p=>[p.id,1]))}];
     const rank=sc=>Object.fromEntries(pl.map(p=>[p.id,1+pl.filter(q=>sc[q.id]>sc[p.id]).length]));
     ev.forEach(e=>{for(const i in e.d)if(i in raw)raw[i]+=e.d[i];const sc=Object.fromEntries(pl.map(p=>[p.id,Math.max(0,raw[p.id])]));steps.push({sc,rk:rank(sc)});});
-    const st={};pl.forEach(p=>{const s=st[p.id]={jeu:0,defi:0,mission:0,corr:0,pari:0,ok:0,det:0,caught:0,wins:0,mini:0,best:null,lead:0,hi:99,lo:0,gages:m.gages?.[p.id]||0};
-      ev.forEach((e,n)=>{const v=e.d[p.id]||0,r=steps[n+1].rk[p.id];s[e.k]!==undefined&&(s[e.k]+=v);if(e.k==='jeu'&&v===6)s.wins++;if(e.k==='defi'&&v>0){if(e.x.good?.includes(p.id)||e.x.J===p.id)s.pari+=v;else s.mini++;}
+    const st={};pl.forEach(p=>{const s=st[p.id]={jeu:0,defi:0,mission:0,corr:0,pari:0,ok:0,det:0,caught:0,wins:0,mini:0,paris:0,best:null,lead:0,hi:99,lo:0,gages:m.gages?.[p.id]||0};
+      ev.forEach((e,n)=>{const v=e.d[p.id]||0,r=steps[n+1].rk[p.id];s[e.k]!==undefined&&(s[e.k]+=v);if(e.k==='jeu'&&v===6)s.wins++;if(e.k==='defi'&&v>0){if(e.x.good?.includes(p.id)||e.x.J===p.id){s.pari+=v;if(e.x.good?.includes(p.id))s.paris++;}else s.mini++;}
         if(e.k==='mission'){if(e.x.by===p.id||(!e.x.of&&v&&/ démasque /.test(e.label)))s.det++;else if(v)s.ok++;if(e.x.by&&e.x.of===p.id)s.caught++;}
         if(v>0&&(!s.best||v>s.best.v))s.best={v,e};if(Object.values(steps[n+1].sc).some(x=>x>0)){s.hi=Math.min(s.hi,r);s.lo=Math.max(s.lo,r);if(r===1&&ev[n+1])s.lead+=ev[n+1].t-e.t;}});});
     D={pl,ev,steps,st,fin:steps[steps.length-1]};if(place!==null)me(place);else if(!sel)sel=pl[0].id;if(!same){at=0;started=false;}if(open)show(open,!same);
@@ -71,5 +71,11 @@ const Recap=(()=>{
     box.onpointerdown=mv;box.onpointermove=mv;box.onpointerleave=()=>{tip.hidden=true;x.setAttribute('opacity',0);};
   }
   function show(k,fresh){const was=open;open=k;if(k!=='film')clearTimeout(timer);if(k==='film'&&(was!=='film'||fresh!==false)){film();if(play)tick(700);}if(k==='stats')stats();}
-  return {load,show,me,rank,isLast};
+  // Données de l'affiche d'un joueur
+  function poster(i){const s=D.st[i],pl=(n,a,b)=>`${n} ${n>1?b:a}`,b=s.best,l=b&&b.e.label.split(' : ')[0];
+    const best=!b?'Meilleur coup : l’an prochain':b.e.k==='jeu'?`Meilleur coup : +${b.v} à ${l==='Jeu de société'?'un jeu':l}`:b.e.k==='mission'?`Meilleur coup : +${b.v} en mission`:`Meilleur coup : +${b.v}, ${l}`;
+    const x=s.det?pl(s.det,'mission démasquée','missions démasquées'):s.ok?pl(s.ok,'mission réussie','missions réussies'):s.paris?pl(s.paris,'bon pari','bons paris'):pl(s.mini,'mini-jeu gagné','mini-jeux gagnés');
+    return {tot:D.fin.sc[i],jeu:s.jeu,defi:s.defi,mis:s.mission,facts:[pl(s.wins,'jeu gagné','jeux gagnés'),best,dur(s.lead)+' en tête',x,pl(s.gages,'gage reçu','gages reçus')]};}
+  const rev=()=>D?D.ev.length:-1;
+  return {load,show,me,rank,isLast,poster,rev};
 })();

@@ -26,6 +26,7 @@ const Sprites = (() => {
     const arm = (x,y,w,h,c=tp2) => p(c,x,y,w,h);
     if (arms==='run') { const s=[2,0,-2,0][f]; arm(15+s,by+2,3,4); p(sk2,15+s+(s>0?1:0),by+6,3,2); }
     if (arms==='up') { arm(11,by-3,3,6); p(sk2,11,by-6,3,3); }
+    if (arms==='joie') { p(tp2,9,by+1,5,3); p(tp2,5,by-4,4,8); p(sk2,5,by-8,4,4); }
     // jambes
     const foot = (x,y) => { p(shoe,x,y,5,2); };
     if (legs==='run') {
@@ -73,6 +74,8 @@ const Sprites = (() => {
     if (arms==='bar') { p(top,18,by+2,5,3); p(skin,23,by+2,3,3); }
     if (arms==='down') { p(top,17,by+2,3,5); p(skin,17,by+7,3,2); }
     if (arms==='up') { p(top,22,by-3,3,6); p(skin,22,by-6,3,3); }
+    if (arms==='joie') { p(top,22,by+1,6,3); p(top,27,by-4,4,8); p(skin,27,by-8,4,4); }
+    if (arms==='coucou') { p(top,22,by+1,6,3); p(top,27,by-4,4,8); p(skin,27,by-8,4,4); p(tp2,12,by+2,3,5); }
     if (arms==='wave') { p(top,23,by-1,3,4); p(skin,24+(f%2)*2,by-5,3,4); p(tp2,12,by+2,3,5); }
     if (arms==='eyes') { p(top,19,by+1,4,3); p(skin,21,hy+7,3,3); p('#222a55',18,hy+3,9,4); p('#8fe4ff',26,hy+4,2,2); }
     if (arms==='map') { p(top,19,by+2,4,3); p('#f7ecc9',22,by-2,9,8); p('#d2483f',24,by,2,1); p('#3f8f5a',26,by+2,3,1); p('#d2483f',28,by+4,1,1); }

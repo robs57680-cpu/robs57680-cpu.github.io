@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q), rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const DEMO=new URLSearchParams(location.search).has('demo'),REAL='course-nouvel-an',KEY=REAL+(DEMO?'-demo':''), SIREN=4200;
-const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
+const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],words:{},wdone:[],wopen:false,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
 let S; try{S=DEMO?null:JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
 if(DEMO){let r=null;try{r=JSON.parse(localStorage.getItem(REAL));}catch(e){}Demo.fill(S,r);}
 let awake=false, mock=0, photos=[], splashQ=[], splashing=null, spinT=0;
@@ -205,16 +205,26 @@ function camTick(now){
 
 /* ---------- album : les invités récupèrent les photos par QR code ---------- */
 let albPeer=null;
+const albConns=new Set();
+// Petits mots : on attend les joueurs présents ; ceux qui dorment ou sont partis n'ont pas à écrire
+const waitW=()=>S.players.filter(p=>p.active&&!S.wdone.includes(p.id)).map(p=>p.id),openW=()=>S.wopen||(S.wdone.length>0&&!waitW().length);
+const etat=()=>({t:'etat',done:S.wdone,wait:waitW(),open:openW(),rev:S.log.length+S.ev.length,fini:S.phase==='podium'});
+function tellAlb(){const m=etat();albConns.forEach(c=>c.open&&c.send(m));}
+function albMsg(m,c){
+  if(m?.t==='etat')c.send(etat());
+  if(m?.t==='mots'&&P(m.from)&&m.w&&typeof m.w==='object'){const w={};S.players.forEach(p=>{const t=m.w[p.id];if(p.id!==m.from&&typeof t==='string'){const x=[...t.replace(/\s+/g,' ').trim()].slice(0,120).join('');if(x)w[p.id]=x;}});S.words[m.from]=w;if(!S.wdone.includes(m.from))S.wdone.push(m.from);c.send({t:'motsOk'});changed(false);tellAlb();}
+  if(m?.t==='affiche'&&P(m.id)&&openW())c.send({t:'affiche',id:m.id,w:Object.fromEntries(S.players.filter(p=>p.id!==m.id).map(p=>[p.id,S.words[p.id]?.[m.id]||'']))});
+}
 function albumServe(){
   if(!window.Peer||albPeer)return;const p=albPeer=new Peer(S.alb,{...PO,debug:0});
-  p.on('connection',c=>c.on('data',m=>{if((m?.t==='list'||m?.t==='recap')&&S.phase!=='finale')c.send(recap());if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||'',type:x.blob.type,size:x.blob.size,n:Math.max(1,Math.ceil(x.blob.size/PART))}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);if(x&&m.i>=0)x.blob.slice(m.i*PART,(m.i+1)*PART).arrayBuffer().then(buf=>c.open&&c.send({t:'part',id:m.id,i:m.i,buf}));}}));
+  p.on('connection',c=>{c.on('open',()=>albConns.add(c));c.on('close',()=>albConns.delete(c));c.on('error',()=>albConns.delete(c));c.on('data',m=>{albMsg(m,c);if((m?.t==='list'||m?.t==='recap')&&S.phase!=='finale')c.send(recap());if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||'',type:x.blob.type,size:x.blob.size,n:Math.max(1,Math.ceil(x.blob.size/PART))}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);if(x&&m.i>=0)x.blob.slice(m.i*PART,(m.i+1)*PART).arrayBuffer().then(buf=>c.open&&c.send({t:'part',id:m.id,i:m.i,buf}));}});});
   p.on('disconnected',()=>setTimeout(()=>{if(albPeer===p&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},3000));
   p.on('error',e=>{if(e.type==='peer-unavailable'||p.open)return;setTimeout(()=>{if(albPeer===p){try{p.destroy();}catch(e){}albPeer=null;albumServe();}},6000);});
 }
 function qrSvg(page,hash){const u=new URL(page,location.href);u.search=location.search;u.searchParams.delete('r');u.hash=hash;const q=qrcode(0,'M');q.addData(u.href);q.make();return [q.createSvgTag({cellSize:4,margin:12,scalable:true}),u.href];}
 let albKey='';
-function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albKey='';return;}const k=S.alb+photos.length+'.'+S.players.length;if(k===albKey)return;albKey=k;const [svg,h]=qrSvg('album.html',S.alb+'.'+S.players.length);window.ALBUM=h;
-  el.innerHTML=`<div class="box"><div><h2>Les photos<br>de la soirée</h2><p>Scanne ce code pour récupérer ${photos.length>1?`les ${photos.length} photos`:'la photo'} sur ton téléphone.</p><p>Reste sur le même Wi-Fi, et garde cette page ouverte pendant le téléchargement.</p></div><div class="q">${svg}</div></div>`;}
+function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albKey='';return;}const wl=waitW(),st=!S.wdone.length?'Tu pourras écrire un petit mot à chacun et récupérer ton affiche.':openW()?'Les affiches sont prêtes sur vos téléphones !':`Petits mots : on attend ${wl.map(i=>P(i).name).join(', ')}.`,k=S.alb+photos.length+'.'+S.players.length+st;if(k===albKey)return;albKey=k;const [svg,h]=qrSvg('album.html',S.alb+'.'+S.players.length);window.ALBUM=h;
+  el.innerHTML=`<div class="box"><div><h2>Les photos<br>de la soirée</h2><p>Scanne ce code pour récupérer ${photos.length>1?`les ${photos.length} photos`:'la photo'} sur ton téléphone.</p><p>Reste sur le même Wi-Fi, et garde cette page ouverte pendant le téléchargement.</p><p style="color:var(--mint)">${esc(st)}</p></div><div class="q">${svg}</div></div>`;}
 $('#album').addEventListener('click',()=>CMD.album({on:false}));
 
 /* ---------- photos ---------- */
@@ -255,6 +265,7 @@ const CMD={
   theme(){if(S.cur?.kind==='photo'){nextTheme();changed(false);}},
   selfie(a){if(pose)return;const c=S.cur;splashQ=[];nextSplash();pose={what:a.test?'test':c?.cam?'snap':'photo',theme:a.test?'Test de la caméra':c?.kind==='photo'?c.title:c?.kind==='final'?'Le classement final':c?.cam?c.title:String(a.theme||'Souvenir').slice(0,60),end:0};const p=pose;S.albShow=false;changed(false);
     camOn().then(ok=>{if(pose!==p){return;}if(!ok){pose=null;tell({t:'msg',m:'Caméra de l’écran indisponible : prends la photo avec ton téléphone.'});}else p.end=Date.now()+Math.min(30,Math.max(3,+a.s||10))*1000;push();});},
+  mots(){S.wopen=true;changed(false);tellAlb();},
   album(a){S.albShow=!!a.on;if(a.on){S.albOn=true;albumServe();}changed(false);},
   final(){if(S.phase!=='podium')return;S.albShow=false;S.cur={kind:'final',title:'Photo finale',txt:'',who:[],at:Date.now()-SIREN};cardKey='';splashQ=[];nextSplash();changed(false);},
   resolve(a){const c=S.cur;if(!c||c.kind!=='defi')return;let w=(a.ids||[]).filter(P);const d={};if(c.bets)w=w.filter(i=>c.who.includes(i)).slice(0,1);w.forEach(i=>{d[i]=c.pts;(S.won[i]=S.won[i]||{}).defi=(S.won[i].defi||0)+1;});splashQ=[];
@@ -290,7 +301,7 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 
 /* ---------- liaisons ---------- */
 let peer,conns=new Set(),bc;
-const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
+const shot=()=>({t:'state',now:Date.now(),s:{...S,words:undefined,wait:waitW(),wready:openW(),scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
 function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='up')upload(m,reply);else run(m);}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}

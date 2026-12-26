@@ -15,6 +15,8 @@ const Demo={
       if(c==='R'){const g=GAGES[R(GAGES.length)],w=mix(ids).slice(0,g[1]||99);w.forEach(i=>S.gages[i]=(S.gages[i]||0)+1);out.push({ev:1,label:`Roue du chaos, « ${g[0]} » : ${w.map(N).join(', ')}`,k:'roue'});}
       if(c==='P')out.push({ev:1,label:'Séance photo : '+mix(DEFIS.filter(d=>d.cat==='photo'&&!d.newyear)).slice(0,3).map(d=>d.t).join(', '),k:'photo'});
     });
+    const T=['Merci pour cette soirée, on a ri du début à la fin !','Je retiens une chose : ne plus jamais te laisser mélanger les cartes.','Belle année 2027 ! On remet ça très vite.','Ta danse inventée restera dans l’histoire.','Promis, l’an prochain je démasque ta mission.','Revanche à Pâques ?','Tu m’as doublé dans la dernière ligne droite, je ne m’en remets pas.'];const muet=S.players.find(p=>p.kid)?.id||ids[ids.length-1];
+    ids.filter(i=>i!==muet).forEach((i,a)=>{S.words[i]={};ids.filter(j=>j!==i).forEach((j,b)=>S.words[i][j]=T[(a*2+b)%T.length]);S.wdone.push(i);});
     const b=Date.now()-120000,a=b-4.6*3600000;out.forEach((e,i)=>{const t=Math.round(a+(b-a)*i/(out.length-1));if(e.ev)S.ev.push({t,label:e.label,k:e.k,at:0});else S.log.push({id:'demo-'+i,t,label:e.label,d:e.d,k:e.k,...(e.x?{x:e.x}:{})});});
   },
   // photos d'exemple dessinées avec les avatars
