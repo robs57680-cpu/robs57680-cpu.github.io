@@ -9,7 +9,7 @@
 <meta name="description" content="Un ami te propose un metcon : fais-le, entre ton score et vois où tu te places. Pas besoin d’appli.">
 <meta property="og:title" content="Un WOD t’attend sur Box Score">
 <meta property="og:description" content="Fais le même metcon, entre ton score et vois où tu te places. Pas besoin d’appli.">
-<meta name="bs-version" content="2026-12-24.32">
+<meta name="bs-version" content="2026-12-26.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=IBM+Plex+Mono:wght@500;600&family=Work+Sans:wght@400;500;600;700&family=Permanent+Marker&family=Rubik+Distressed&family=Great+Vibes&family=Caveat:wght@500;700&family=Kaushan+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -1170,6 +1170,15 @@ margin-bottom:calc(var(--fr-ob,6.67)*.93%/var(--bnm-ratio) + 1.5%)}
 .bn.bnm .bnm-pts{bottom:auto;top:35.5cqw;right:4cqw}
 .bnm-ses{position:absolute;z-index:5;left:4.5cqw;right:4.5cqw;top:48.5cqw;bottom:2.5cqw;min-width:0;border-top:1px solid rgba(255,255,255,.22);padding-top:1.4cqw;display:flex;flex-direction:column;justify-content:center;gap:.8cqw}
 .bnm-ses .wtitle .fttl,.feed-wod-head .wtitle .fttl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fttl-go{appearance:none;background:none;border:0;margin:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-shadow:inherit;text-align:left;cursor:pointer}
+.wtitle .fttl-ch{flex:none;margin-left:-.12em;line-height:1;opacity:.85;cursor:pointer}
+.wf-ov .wf-pills{display:flex;flex-wrap:wrap;gap:6px}
+.wf-ov .wf-pills span{font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.45)}
+.wf-ov .wf-lines{display:grid;gap:6px;font-size:17px;line-height:1.35;color:var(--e-ink)}
+.wf-ov .lvc-card{min-width:0}.wf-ov .lvc-card>*{min-width:0}
+.wf-ov .varmk{color:#fff}
+.wf-ov .ent-act{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));z-index:2;margin:0 -16px calc(-22px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));background:#0B0C0F;border-top:1px solid var(--e-bd)}
+.wsm-vs{color:#FFC857;font-weight:700}
 .wtitle .fttl-nm{flex:none;font-size:.85em;line-height:1;text-shadow:none!important;filter:drop-shadow(0 0 1px #000)}
 .feed-wod-head .wtitle{display:flex;align-items:center;gap:.3em;min-width:0;white-space:nowrap;overflow:hidden}
 .feed-wod-head .wtitle :is(.lvsh,.fhr){flex:none}
@@ -4683,6 +4692,13 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55);text-
 .gp-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .gp-pick>span:last-child{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .gp-pick small{opacity:.7}
+.gov-new{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:99px;background:#1fbf6a;color:#04140b!important;font-size:10.5px!important;font-weight:800;vertical-align:1px}
+.gov-g{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:9px 12px;margin-top:6px;background:var(--surface2);border:2px solid var(--edge);border-radius:4px;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gov-g.on{border-color:#2d9cff}
+.gov-g b{display:block;overflow-wrap:anywhere}
+.gov-g small{display:block;font-size:11px;color:var(--muted)}
+.gov-n{white-space:nowrap;font-weight:800}
+.gov-m{margin:6px 0 10px 10px}
 .gp-vote{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;font-weight:700}
 .gp-vote[aria-pressed="true"]{border-color:#1fbf6a;background:rgba(31,191,106,.15)}
 .gp-code{font-size:30px;font-weight:900;letter-spacing:.25em;text-align:center;margin:6px 0}
@@ -4824,6 +4840,6 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55)}
 <body class="dfp-body" data-tab="today">
 <main id="main" class="stack"></main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="defi.js?v=2026-12-24.32"></script>
+<script type="module" src="defi.js?v=2026-12-26.1"></script>
 </body>
 </html>
