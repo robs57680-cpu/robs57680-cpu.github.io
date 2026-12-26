@@ -1,7 +1,8 @@
 // La course : décor défilant + avatars animés selon leur classement
 class Scene {
   constructor(cv, tags) {
-    this.cv=cv; this.g=cv.getContext('2d'); this.W=480; this.H=270; cv.width=480; cv.height=270; this.tags=tags;
+    this.cv=cv; this.g=cv.getContext('2d'); this.W=480; this.H=270; cv.width=960; cv.height=540; this.g.scale(2,2); this.g.imageSmoothingEnabled=false; // avatars deux fois plus fins que le décor
+    this.tags=tags;
     this.R={}; this.scroll=0; this.last=0; this.parts=[]; this.fire=false; this.view={players:[],hidden:false}; this.skies={};
     this.top=67; requestAnimationFrame(t=>this.loop(t));
   }
@@ -176,7 +177,7 @@ class Scene {
     if(first)o.crown=true;
     if(r.spot>t){g.globalAlpha=.32;g.fillStyle='#fff7c2';g.beginPath();g.moveTo(x-5,0);g.lineTo(x+5,0);g.lineTo(x+22,y+1);g.lineTo(x-22,y+1);g.fill();g.globalAlpha=1;if(p.active)o={legs:'stand',arms:'up',face:'happy'};}
     g.globalAlpha=.35;c('#0a0620',x-9,y-1,19,2);g.globalAlpha=1;
-    const s=Sprites.get(p.av,o);g.save();g.translate(Math.round(x),Math.round(y)-(rot?Math.round(9*rot/1.57):0));if(rot)g.rotate(rot);if(flip)g.scale(-1,1);g.drawImage(s,-18,-38);g.restore();if(front)front();
+    const s=Sprites.get(p.av,o);g.save();g.translate(Math.round(x),Math.round(y)-(rot?Math.round(9*rot/1.57):0));if(rot)g.rotate(rot);if(flip)g.scale(-1,1);g.drawImage(s,-18,-38,36,40);g.restore();if(front)front();
   }
   lines(g,x,y,t){for(let k=0;k<5;k++){const q=(t/220+k*.21)%1;g.fillStyle='#ffffff';g.globalAlpha=1-q;g.fillRect(Math.round(x-14-q*22),y-5-k*5,9,1);}g.globalAlpha=1;}
   zz(g,x,y,t){for(let k=0;k<3;k++){const q=(t/2400+k/3)%1,a=Math.round(x+9+q*8),b=Math.round(y-24-q*14),s=k%2?3:4;g.globalAlpha=1-q;g.fillStyle='#fff';g.fillRect(a,b,s,1);g.fillRect(a,b+s-1,s,1);for(let i=1;i<s-1;i++)g.fillRect(a+s-1-i,b+i,1,1);}g.globalAlpha=1;}

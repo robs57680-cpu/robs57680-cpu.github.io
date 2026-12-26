@@ -44,9 +44,10 @@ const Affiche=(()=>{
     const free=W-nx-m.width;if(free>700){burst(g,W-free*.5+40,470,Math.min(13,Math.round(free/90)),20,'#ffd23f','#fff3a6');if(free>1100)burst(g,W-free+260,600,6,20,'#ff8ad4','#ffe3f4');}
     g.fillStyle=INK;for(let k=1;k<=5;k++)g.fillText(d.name,nx+k*6,by+k*6);g.fillStyle=col;g.fillText(d.name,nx,by);
     /* ---- avatar et coupe ---- */
-    g.imageSmoothingEnabled=false;const A=28,C=23;
+    g.imageSmoothingEnabled=false;const C=23,sp=Sprites.get(d.av,d.pose),px=sp.getContext('2d').getImageData(0,0,sp.width,sp.height).data;let hi=0;while(hi<sp.height-1&&!px.subarray(hi*sp.width*4,(hi+1)*sp.width*4).some(Boolean))hi++;
+    const lim=d.pose.crown?1:4,A=Math.min(28,2*Math.floor(14*(37-lim)/(37-hi/2)));   // cheveux ou chapeau très hauts : avatar réduit pour laisser lire le prénom
     const sh=(x,w)=>{g.fillStyle='rgba(27,18,54,.45)';g.fillRect(x-w/2,G-18,w,36);};sh(SX+10,700);sh(1830,680);
-    g.drawImage(Sprites.get(d.av,d.pose),SX-18*A,G-37*A-A+4,36*A,40*A);
+    g.drawImage(sp,SX-18*A,G-37*A-A+4,36*A,40*A);
     g.drawImage(cup(d.rank,d.last?5:Math.min(d.rank-1,4)),1830-19*C,G-38.7*C,38*C,40*C);
     F(108);g.textAlign='center';g.fillStyle=INK;g.fillText((d.rank===1?'1re':d.rank+'e')+' place',1830,G-38.7*C+34.2*C);g.textAlign='left';
     // étincelles autour de la coupe
