@@ -67,6 +67,7 @@ const Sprites = (() => {
     if (hat==='couronne') { const y=hy-7; p('#ffd23f',12,y+3,12,3); [12,17,22].forEach(x=>p('#ffd23f',x,y,2,4)); p('#ff4d6d',14,y+4,1,1); p('#3d8bff',18,y+4,1,1); p('#35d07f',21,y+4,1,1); p('#d99a10',12,y+6,12,1); }
     // bras avant
     if (arms==='run') { const s=[-3,0,3,0][f]; p(top,17+Math.round(s/2),by+2,3,3); p(top,17+s,by+4,3,2); p(skin,18+s,by+6,3,2); }
+    if (arms==='bar') { p(top,18,by+2,5,3); p(skin,23,by+2,3,3); }
     if (arms==='down') { p(top,17,by+2,3,5); p(skin,17,by+7,3,2); }
     if (arms==='up') { p(top,22,by-3,3,6); p(skin,22,by-6,3,3); }
     if (arms==='wave') { p(top,23,by-1,3,4); p(skin,24+(f%2)*2,by-5,3,4); p(tp2,12,by+2,3,5); }

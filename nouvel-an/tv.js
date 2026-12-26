@@ -103,8 +103,9 @@ function renderCur(){
 
 /* ---------- missions secrètes : une file par joueur ---------- */
 function deal(){const A=shuffle(SECRET.a.map((_,i)=>i)),K=shuffle(SECRET.k.map((_,i)=>i));const ad=S.players.filter(p=>!p.kid),ks=S.players.filter(p=>p.kid);S.m={};ad.forEach((p,i)=>S.m[p.id]={k:0,q:A.filter((_,j)=>j%ad.length===i),i:0,read:false});ks.forEach((p,i)=>S.m[p.id]={k:1,q:K.filter((_,j)=>j%ks.length===i),i:0,read:false});}
-const mission=id=>{const m=S.m[id];return m&&m.i<m.q.length?(m.k?SECRET.k:SECRET.a)[m.q[m.i]]:null;};
-function missionEnd(id,by){const t=mission(id);if(!t)return;const m=S.m[id],w=by||id;m.i++;m.read=false;S.won[w]=S.won[w]||{};const k=by?'det':'mis';S.won[w][k]=(S.won[w][k]||0)+1;
+const MAXM=3; // missions par personne
+const mission=id=>{const m=S.m[id];return m&&(m.done||0)<MAXM&&m.i<m.q.length?(m.k?SECRET.k:SECRET.a)[m.q[m.i]]:null;};
+function missionEnd(id,by){const t=mission(id);if(!t)return;const m=S.m[id],w=by||id;m.i++;m.done=(m.done||0)+1;m.read=false;S.won[w]=S.won[w]||{};const k=by?'det':'mis';S.won[w][k]=(S.won[w][k]||0)+1;
   addLog(by?`${P(by).name} démasque ${P(id).name}`:`${P(id).name} réussit sa mission secrète`,{[w]:4});
   splash({cls:by?'bad':'',snd:by?'bad':'win',ms:9500,html:`<h2>${by?'Démasqué !':'Mission réussie !'}</h2><div class="who">${by?pl(id,{legs:'stand',arms:'up',face:'grr'})+pl(by,HAPPY):pl(id,HAPPY)}</div><p class="q">${esc(t)}</p><p>+4 points pour ${esc(P(w).name)}</p>`});scene.spot(by?id:w);changed();}
 
@@ -181,7 +182,7 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 
 /* ---------- liaisons ---------- */
 let peer,conns=new Set(),bc;
-const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,left:m.q.length-m.i}])),id:0,used:S.used,photos:photos.length,quiet:quiet(),splash:!!splashing}});
+const shot=()=>({t:'state',now:Date.now(),s:{...S,scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,photos:photos.length,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
 function got(m,reply){if(!m)return;if(m.t==='hello')reply(shot());else if(m.t==='ping')reply({t:'pong'});else{run(m);if(m.c==='photo')reply({t:'photoOk',id:m.a?.id});}}
 if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
