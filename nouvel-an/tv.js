@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q), rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const KEY='course-nouvel-an', SIREN=4200;
-const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
+const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
 let awake=false, mock=0, photos=[], splashQ=[], splashing=null, spinT=0;
 const scene=new Scene($('#race'),$('#tags'));
@@ -14,7 +14,10 @@ const hidden=()=>S.phase==='finale';
 function ranks(){const sc={};S.players.forEach(p=>sc[p.id]=score(p.id));return S.players.map(p=>({id:p.id,av:p,active:p.active,score:sc[p.id],rank:1+S.players.filter(q=>sc[q.id]>sc[p.id]).length}));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function changed(anim=true){save();scene.set({players:ranks(),hidden:hidden()},anim);ui();push();}
-function addLog(label,d){S.log.push({id:Date.now()+'-'+rand(999),t:Date.now(),label,d});}
+// k = famille (jeu, defi, mission, corr) et x = détails, pour le film de la soirée et les statistiques
+function addLog(label,d,k,x){S.log.push({id:Date.now()+'-'+rand(999),t:Date.now(),label,d,k,...(x?{x}:{})});}
+const addEv=(label,k)=>S.ev.push({t:Date.now(),label,k,at:S.cur?.at||0});
+const recap=()=>({t:'recap',pl:S.players,log:S.log,ev:S.ev,gages:S.gages});
 
 const nb=h=>h.replace(/ ([!?:;»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
 /* ---------- sons ---------- */
@@ -63,7 +66,7 @@ function launch(what){
 // Séance photo : 3 thèmes à la suite
 function shoot3(d){
   const L=[d];for(let k=0;k<2;k++){const o=eligible().filter(x=>x.cat==='photo'&&!L.includes(x));const u=o.filter(x=>!S.used.includes(x.id)),n=pick(u.length?u:o);if(n)L.push(n);}
-  S.cur={kind:'photo',id:d.id,cat:'photo',pts:0,who:[],themes:L.map(x=>x.id),i:0,title:d.t,txt:d.d,at:Date.now()};S.used.push(...S.cur.themes);S.lastCat='photo';S.since=0;S.photoAt=Date.now();S.shoots++;S.albShow=false;
+  S.cur={kind:'photo',id:d.id,cat:'photo',pts:0,who:[],themes:L.map(x=>x.id),i:0,title:d.t,txt:d.d,at:Date.now()};S.used.push(...S.cur.themes);S.lastCat='photo';addEv('Séance photo : '+L.map(x=>x.t).join(', '),'photo');S.since=0;S.photoAt=Date.now();S.shoots++;S.albShow=false;
   splash({cls:'siren',html:'<h2>PHOTOS !</h2>',ms:SIREN-200,snd:'siren'});changed(false);
 }
 function nextTheme(){const c=S.cur;if(c?.kind!=='photo')return;c.i++;const d=DEFIS.find(x=>x.id===c.themes[c.i]);if(!d)return closeCur();c.title=d.t;c.txt=d.d;}
@@ -87,7 +90,7 @@ function open_(d){S.since++;S.albShow=false;
 function closeCur(){S.cur=null;schedule();}
 function wheel(){
   if(!act().length)return;const i=rand(GAGES.length),v=shuffle(act()).slice(0,GAGES[i][1]||99).map(p=>p.id);S.since++;S.albShow=false;S.lastCat='roue';S.cur={kind:'roue',title:'Roue du chaos',who:v,g:i,at:Date.now(),spin:SIREN,txt:GAGES[i][2],gage:GAGES[i][0]};
-  v.forEach(id=>S.gages[id]=(S.gages[id]||0)+1);splash({cls:'siren',html:'<h2>ROUE DU CHAOS !</h2>',ms:SIREN-200,snd:'siren'});changed(false);
+  v.forEach(id=>S.gages[id]=(S.gages[id]||0)+1);addEv(`Roue du chaos, « ${GAGES[i][0]} » : ${v.map(id=>P(id).name).join(', ')}`,'roue');splash({cls:'siren',html:'<h2>ROUE DU CHAOS !</h2>',ms:SIREN-200,snd:'siren'});changed(false);
 }
 function drawWheel(now){
   const c=S.cur,cv=$('#wheel>canvas'),g=cv.getContext('2d'),n=GAGES.length,a=Math.PI*2/n,e=Math.max(0,(now-c.at-c.spin)/1000),D=5.5,q=Math.min(1,e/D),end=Math.PI*2*6-(c.g+.5)*a-Math.PI/2,rot=end*(1-Math.pow(1-q,3));
@@ -132,7 +135,7 @@ const keepSeen=()=>{try{localStorage.setItem(SK,JSON.stringify([...seen]));}catc
 const see=id=>{const m=S.m[id];if(m&&mission(id)){seen.add(m.q[m.i]);keepSeen();}};
 const mission=id=>{const m=S.m[id];return m&&(m.done||0)<MAXM&&m.i<m.q.length?(m.k?POOL.k:POOL.a).get(m.q[m.i])||null:null;};
 function missionEnd(id,by){const t=mission(id);if(!t)return;see(id);const m=S.m[id],w=by||id;m.i++;m.done=(m.done||0)+1;m.read=false;S.won[w]=S.won[w]||{};const k=by?'det':'mis';S.won[w][k]=(S.won[w][k]||0)+1;
-  addLog(by?`${P(by).name} démasque ${P(id).name}`:`${P(id).name} réussit sa mission secrète`,{[w]:4});
+  addLog(by?`${P(by).name} démasque ${P(id).name}`:`${P(id).name} réussit sa mission secrète`,{[w]:4},'mission',{by:by||null,of:id});
   splash({cls:by?'bad':'',snd:by?'bad':'win',ms:9500,html:`<h2>${by?'Démasqué !':'Mission réussie !'}</h2><div class="who">${by?pl(id,{legs:'stand',arms:'up',face:'grr'})+pl(by,HAPPY):pl(id,HAPPY)}</div><p class="q">${esc(t)}</p><p>+4 points pour ${esc(P(w).name)}</p>`});scene.spot(by?id:w);changed();}
 
 /* ---------- minuit ---------- */
@@ -142,7 +145,7 @@ function midnight(now){
   const el=$('#mid');if(partyTill){if(now<partyTill)return;partyTill=0;mock=0;mid=0;el.hidden=true;scene.fireworks(false);snd.pop();}
   if(!mid||mock)mid=nextMid();const d=(mid-now)/1000;
   if(d<=0){const was=mid,test=!!mock;mid=0;mock=0;fired={};if(now-was<120000){partyTill=now+30000;const y=new Date(was+3600000).getFullYear();scene.fireworks(true);el.hidden=false;el.innerHTML=`<div class="by">BONNE ANNÉE<br>${test?'(test)':new Date(was+3600000).getMonth()===0?y:'!'}</div>`;snd.fan();setTimeout(()=>snd.fan(),1800);S.players.forEach(p=>scene.cheer(p.id));}
-    if(!test){S.ny=true;if(S.phase==='live')S.nextAt=Math.max(S.nextAt,now+15*60000);changed(false);}return;}
+    if(!test){S.ny=true;addEv('Minuit : bonne année !','minuit');if(S.phase==='live')S.nextAt=Math.max(S.nextAt,now+15*60000);changed(false);}return;}
   if(d<=60||mock){const n=Math.ceil(d);el.hidden=false;if(el.dataset.n!==''+n){el.dataset.n=n;el.innerHTML=`<small>${n>10?'Tous ensemble devant l’écran !':''}</small><div class="n">${n}</div>`;n<=10?snd.beep():snd.tick();}return;}
   el.hidden=true;
   for(const [k,lim,low] of [['10',600,330],['5',300,90]])if(d<=lim&&d>low&&!fired[k]){fired[k]=1;midAlert(k);}
@@ -203,7 +206,7 @@ function camTick(now){
 let albPeer=null;
 function albumServe(){
   if(!window.Peer||albPeer)return;const p=albPeer=new Peer(S.alb,{...PO,debug:0});
-  p.on('connection',c=>c.on('data',m=>{if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||'',type:x.blob.type,size:x.blob.size,n:Math.max(1,Math.ceil(x.blob.size/PART))}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);if(x&&m.i>=0)x.blob.slice(m.i*PART,(m.i+1)*PART).arrayBuffer().then(buf=>c.open&&c.send({t:'part',id:m.id,i:m.i,buf}));}}));
+  p.on('connection',c=>c.on('data',m=>{if((m?.t==='list'||m?.t==='recap')&&S.phase!=='finale')c.send(recap());if(m?.t==='list')c.send({t:'list',items:photos.map(x=>({id:x.id,theme:x.theme||'',type:x.blob.type,size:x.blob.size,n:Math.max(1,Math.ceil(x.blob.size/PART))}))});if(m?.t==='get'){const x=photos.find(y=>y.id===m.id);if(x&&m.i>=0)x.blob.slice(m.i*PART,(m.i+1)*PART).arrayBuffer().then(buf=>c.open&&c.send({t:'part',id:m.id,i:m.i,buf}));}}));
   p.on('disconnected',()=>setTimeout(()=>{if(albPeer===p&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},3000));
   p.on('error',e=>{if(e.type==='peer-unavailable'||p.open)return;setTimeout(()=>{if(albPeer===p){try{p.destroy();}catch(e){}albPeer=null;albumServe();}},6000);});
 }
@@ -239,7 +242,7 @@ const CMD={
   players(a){if(S.phase==='setup'){S.players=a.list.slice(0,8);}else a.list.forEach(n=>{const p=P(n.id);if(p)Object.assign(p,n,{active:p.active,kid:p.kid,id:p.id});});changed(false);line();},
   start(){begin();},
   launch(a){launch(a.what);},
-  postpone(a){if(S.cur&&S.phase==='live'){S.used=S.used.filter(i=>i!==S.cur.id&&!S.cur.themes?.includes(i));if(S.cur.kind==='photo'){S.shoots--;S.since=3;}if(S.cur.kind==='roue')S.cur.who.forEach(i=>S.gages[i]--);pose=null;S.cur=null;splashQ=[];nextSplash();}S.nextAt=Date.now()+5*60000;S.left=0;changed(false);},
+  postpone(a){if(S.cur&&S.phase==='live'){S.used=S.used.filter(i=>i!==S.cur.id&&!S.cur.themes?.includes(i));if(S.cur.kind==='photo'){S.shoots--;S.since=3;}if(S.cur.kind==='roue')S.cur.who.forEach(i=>S.gages[i]--);S.ev=S.ev.filter(e=>!e.at||e.at!==S.cur.at);pose=null;S.cur=null;splashQ=[];nextSplash();}S.nextAt=Date.now()+5*60000;S.left=0;changed(false);},
   cancel(){if(!S.cur)return;pose=null;if(S.phase!=='live'){S.cur=null;}else closeCur();splashQ=[];nextSplash();changed(false);},
   pause(){if(S.paused){S.paused=false;S.nextAt=Date.now()+Math.max(60000,S.left);}else{S.paused=true;S.left=Math.max(0,S.nextAt-Date.now());}changed(false);},
   timer(){const c=S.cur;if(!c)return;if(splashing?.cls==='siren'){splashQ=[];nextSplash();}c.at=Math.min(c.at,Date.now()-SIREN);c.start=Date.now();c.over=false;if(c.stops)c.stops={};c.snap=false;c.camKo=false;camFor=0;cardKey='';lastSec=-1;snd.gong();changed(false);},
@@ -256,17 +259,17 @@ const CMD={
   resolve(a){const c=S.cur;if(!c||c.kind!=='defi')return;let w=(a.ids||[]).filter(P);const d={};if(c.bets)w=w.filter(i=>c.who.includes(i)).slice(0,1);w.forEach(i=>{d[i]=c.pts;(S.won[i]=S.won[i]||{}).defi=(S.won[i].defi||0)+1;});splashQ=[];
     const good=c.bets&&w.length?Object.keys(c.bets).filter(i=>P(i)&&c.bets[i]===w[0]):[];good.forEach(i=>{d[i]=c.pts;(S.won[i]=S.won[i]||{}).pari=(S.won[i].pari||0)+1;});
     const J=c.bets&&P(c.judge)?c.judge:null;if(J)d[J]=1;
-    if(w.length||J)addLog(`${c.title} : ${w.map(i=>P(i).name).join(', ')||'pas de gagnant'}${good.length?` (bons paris : ${good.map(i=>P(i).name).join(', ')})`:''}${J?`, juge : ${P(J).name}`:''}`,d);
+    if(w.length||J)addLog(`${c.title} : ${w.map(i=>P(i).name).join(', ')||'pas de gagnant'}${good.length?` (bons paris : ${good.map(i=>P(i).name).join(', ')})`:''}${J?`, juge : ${P(J).name}`:''}`,d,'defi',{good,J});else addEv(`${c.title} : personne ne gagne`,'defi');
     if(w.length){splash({snd:'win',ms:6500,html:`<h2>${hidden()?'Quelle finale !':'Bravo !'}</h2><div class="who">${w.map(i=>pl(i,HAPPY)).join('')}</div>${good.length?`<p>Bien parié !</p><div class="who mini">${good.map(i=>pl(i,HAPPY)).join('')}</div>`:''}<p>+${plur(c.pts)}${w.length+good.length>1?' chacun':''}${J?`, et +1 point pour ${esc(P(J).name)}, juge`:''}</p>`});}
     else splash({snd:'bad',ms:4000,cls:'bad',html:`<h2>Personne ne gagne !</h2>${J?`<p>+1 point pour ${esc(P(J).name)}, juge</p>`:''}`});if(splashing?.cls==='siren')nextSplash();
     if(S.phase==='finale')S.cur=null;else closeCur();changed();w.forEach(i=>scene.cheer(i));},
   game(a){const d={};let place=1;(a.groups||[]).forEach(g=>{g.forEach(i=>{if(P(i))d[i]=Math.max(0,7-place);});place+=g.length;});if(!Object.keys(d).length)return;const n=String(a.name||'').trim().slice(0,40)||'Jeu de société',w=a.groups[0].filter(P);w.forEach(i=>{(S.won[i]=S.won[i]||{}).jeu=(S.won[i].jeu||0)+1;});
-    addLog(`${n} : victoire de ${w.map(i=>P(i).name).join(' et ')}`,d);splash({snd:'win',ms:7000,html:`<p>${esc(n)}</p><h2>${w.map(i=>esc(P(i).name)).join(' et ')} !</h2><div class="who">${Object.keys(d).sort((x,y)=>d[y]-d[x]).map(i=>pl(i,d[i]===6?HAPPY:undefined).replace('</div>','<br>+'+d[i]+'</div>')).join('')}</div>`});changed();w.forEach(i=>scene.cheer(i));},
+    addLog(`${n} : victoire de ${w.map(i=>P(i).name).join(' et ')}`,d,'jeu');splash({snd:'win',ms:7000,html:`<p>${esc(n)}</p><h2>${w.map(i=>esc(P(i).name)).join(' et ')} !</h2><div class="who">${Object.keys(d).sort((x,y)=>d[y]-d[x]).map(i=>pl(i,d[i]===6?HAPPY:undefined).replace('</div>','<br>+'+d[i]+'</div>')).join('')}</div>`});changed();w.forEach(i=>scene.cheer(i));},
   mOk(a){missionEnd(a.id);},mBy(a){if(a.by!==a.id&&P(a.by))missionEnd(a.id,a.by);},
   mSkip(a){if(S.m[a.id]&&mission(a.id)){see(a.id);S.m[a.id].i++;S.m[a.id].read=false;changed(false);}},
   mRead(a){if(S.m[a.id]){see(a.id);S.m[a.id].read=true;changed(false);}},
-  mWrong(a){if(!S.set.pen||!P(a.id))return;addLog(`Fausse accusation de ${P(a.id).name}`,{[a.id]:-1});splash({cls:'bad',snd:'bad',ms:5500,html:`<h2>Fausse accusation !</h2><div class="who">${pl(a.id,{legs:'stand',arms:'down',face:'grr'})}</div><p>${esc(P(a.id).name)} perd 1 point</p>`});changed();},
-  adjust(a){if(P(a.id)&&(a.n>0||score(a.id)>0)){addLog(`Correction pour ${P(a.id).name}`,{[a.id]:a.n>0?1:-1});changed();}},
+  mWrong(a){if(!S.set.pen||!P(a.id))return;addLog(`Fausse accusation de ${P(a.id).name}`,{[a.id]:-1},'corr');splash({cls:'bad',snd:'bad',ms:5500,html:`<h2>Fausse accusation !</h2><div class="who">${pl(a.id,{legs:'stand',arms:'down',face:'grr'})}</div><p>${esc(P(a.id).name)} perd 1 point</p>`});changed();},
+  adjust(a){if(P(a.id)&&(a.n>0||score(a.id)>0)){addLog(`Correction pour ${P(a.id).name}`,{[a.id]:a.n>0?1:-1},'corr');changed();}},
   undo(a){S.log=S.log.filter(l=>l.id!==a.id);changed();},
   sleep(a){const p=P(a.id);if(!p)return;p.active=!p.active;if(!p.active)splash({snd:'win',ms:9000,html:`<h2>${p.kid?'Bonne nuit':'À bientôt'} ${esc(p.name)} !</h2><div class="who">${pl(p.id,{...HAPPY,crown:1})}</div><p>Trophée spécial : ${pick(['Étoile de la soirée','Plus beau sourire','Grande énergie du réveillon'])}</p>`});changed(false);},
   toggle(a){S.off=S.off.includes(a.id)?S.off.filter(i=>i!==a.id):[...S.off,a.id];changed(false);},

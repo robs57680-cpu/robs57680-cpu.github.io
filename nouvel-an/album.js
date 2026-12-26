@@ -11,7 +11,7 @@ function ask(){while(cur&&cur.next<cur.x.n&&cur.next-cur.got<4)conn.send({t:'get
 function next(){const x=items.find(i=>!files.has(i.id));
   if(x){cur={x,parts:[],got:0,next:0};return ask();}
   cur=null;$('#bar i').style.width=items.length?'100%':'0';msg(items.length?`${items.length} photo${items.length>1?'s':''} prête${items.length>1?'s':''}, en qualité d’origine !`:'Pas encore de photo dans l’album.');label();}
-function got(m){last=Date.now();
+function got(m){last=Date.now();if(m.t==='recap')Recap.load(m);
   if(m.t==='list'){items=m.items;if(items.some(i=>!files.has(i.id)))msg(`Réception de ${items.length} photo${items.length>1?'s':''} (${Math.ceil(total()/1048576)} Mo)… garde cette page ouverte.`);next();}
   if(m.t==='part'&&cur&&m.id===cur.x.id&&!cur.parts[m.i]){cur.parts[m.i]=m.buf;cur.got++;$('#bar i').style.width=have()/total()*100+'%';if(cur.got<cur.x.n)return ask();
     const x=cur.x,n=items.indexOf(x)+1,f=new File(cur.parts,`nouvel-an-${String(n).padStart(2,'0')}-${slug(x.theme)}.${EXT[x.type]||'jpg'}`,{type:x.type});files.set(x.id,f);
@@ -31,11 +31,13 @@ $('#all').onclick=async()=>{const L=lots[lot];if(!L)return;
 async function save(L){for(const f of L){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}}
 /* ---------- question, message, puis photos ---------- */
 const nbsp=s=>s.replace(/ ([!?:;»])/g,'\u00a0$1'),N=Math.min(8,Math.max(2,+NB||6)),AV=Sprites.defaults();let mine=-1;
-const see=k=>{for(const s of ['q','mot','photos'])$('#'+s).hidden=s!==k;scrollTo(0,0);};
+const see=k=>{for(const s of ['q','mot','film','stats','photos'])$('#'+s).hidden=s!==k;$('#tabs').hidden=k==='q';document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.s===k);b.setAttribute('aria-pressed',b.dataset.s===k);});Recap.show(k);scrollTo(0,0);};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>see(b.dataset.s));
+document.addEventListener('click',()=>{if(!see.l)navigator.wakeLock?.request('screen').then(l=>{see.l=l;l.addEventListener('release',()=>see.l=null);}).catch(()=>{});});
 for(let i=0;i<N;i++){const b=document.createElement('button');b.textContent=i===N-1?'Dernier':i?i+1+'e':'1er';b.style.setProperty('--c',Sprites.COLORS[i]);if(i===N-1&&N%2)b.className='last';b.onclick=()=>answer(i);$('#places').append(b);}
-function answer(i){mine=i;const k=i===N-1&&i?5:Math.min(i,4),m=MESSAGES[k],e=$('#mot');e.innerHTML='<canvas></canvas><h1></h1><p></p><button class="big" style="margin-top:24px">Voir les photos</button><button class="full">Changer ma place</button>';
+function answer(i){mine=i;Recap.me(i===N-1?-1:i);const k=i===N-1&&i?5:Math.min(i,4),m=MESSAGES[k],e=$('#mot');e.innerHTML='<canvas></canvas><h1></h1><p></p><button class="big" style="margin-top:24px">Revivre la soirée</button><button class="full">Changer ma place</button>';
   Sprites.paint(e.querySelector('canvas'),AV[k],m.o);e.querySelector('h1').textContent=nbsp(m.t);e.querySelector('p').textContent=nbsp(N===6?m.d:m.d.replace('les cinq autres','les autres'));
   if(m.ps){const p=document.createElement('p');p.className='ps';p.textContent=nbsp(m.ps);e.querySelector('p').after(p);}
-  const [a,b]=e.querySelectorAll('button');a.onclick=()=>see('photos');b.onclick=()=>see('q');see('mot');}
+  const [a,b]=e.querySelectorAll('button');a.onclick=()=>see('film');b.onclick=()=>see('q');see('mot');}
 $('#back').onclick=()=>see(mine<0?'q':'mot');
 if(!id)msg('Scanne le QR code affiché sur l’écran de la soirée.');else if(!window.Peer)msg('Recharge la page.');else dial();
