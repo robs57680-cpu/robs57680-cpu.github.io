@@ -204,8 +204,8 @@ function qr(){const u=new URL('telecommande.html',location.href);u.search=locati
 function line(){const e=$('#line');e.innerHTML=S.players.map(p=>pl(p.id)).join('');paintAll(e);}
 function ui(){
   const live=S.phase!=='setup',c=[];
-  if(live&&!conns.size)c.push('<span class="chip hot">Télécommande déconnectée (touche Q : QR code)</span>');
-  if(live&&(!AC||AC.state!=='running'))c.push('<span class="chip sun">Clique sur l’écran pour le son</span>');
+  if(live&&!conns.size)c.push('<span class="chip hot">Télécommande déconnectée : touche ici pour le QR code</span>');
+  if(live&&(!AC||AC.state!=='running'))c.push('<span class="chip sun">Touche l’écran pour le son</span>');
   if(S.phase==='finale')c.push('<span class="chip sun">Classement secret !</span>');
   else if(live){const left=nextMid()-Date.now();if(left<600000)c.push(`<span class="chip hot">Minuit dans ${Math.ceil(left/60000)} min</span>`);else if(S.paused)c.push('<span class="chip">Défis en pause</span>');else if(!S.cur){const m=S.nextAt-Date.now();c.push(`<span class="chip${m<120000&&!quiet()?' hot':''}">${quiet()?'Place à la fête':m<120000?'Un défi approche…':'Prochain défi : ???'}</span>`);}}
   const h=c.join('');if($('#chips').innerHTML!==h)$('#chips').innerHTML=h;
@@ -216,10 +216,12 @@ function ui(){
 function begin(){if(S.phase==='setup'){S.phase='live';deal();schedule();splash({snd:'fan',ms:5000,html:'<h2>À vos marques…</h2><p>Que la course commence !</p>'});}$('#start').hidden=true;changed(false);}
 let lock;async function wake(){try{lock=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&awake)wake();});
-document.addEventListener('pointerdown',()=>{awake=true;audio();wake();setTimeout(ui,300);});
-$('#go').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>{});audio();setTimeout(begin,200);};
+for(const ev of ['pointerdown','click'])document.addEventListener(ev,()=>{awake=true;audio();if(!lock||lock.released)wake();setTimeout(ui,300);});
+const toggleQR=()=>{$('#start').hidden=S.phase==='setup'?false:!$('#start').hidden;};
+$('header').addEventListener('click',toggleQR);
+$('#go').onclick=()=>{try{const r=document.documentElement;(r.requestFullscreen||r.webkitRequestFullscreen)?.call(r)?.catch?.(()=>{});}catch(e){}audio();setTimeout(begin,200);};
 $('#here').onclick=()=>window.open('telecommande.html'+location.search+'#local','telecommande','width=440,height=860');
-document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')$('#start').hidden=S.phase==='setup'?false:!$('#start').hidden;});
+document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')toggleQR();});
 setInterval(()=>{const now=Date.now();midnight(now);renderCur();
   if(S.phase==='live'&&!S.paused&&!S.cur&&!splashing&&!partyTill&&!mock&&now>=S.nextAt&&!quiet()&&$('#start').hidden)launch();},100);
 setInterval(ui,1000);setInterval(push,8000);
