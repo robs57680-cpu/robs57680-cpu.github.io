@@ -2,8 +2,8 @@
 const $=q=>document.querySelector(q), rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const DEMO=new URLSearchParams(location.search).has('demo'),REAL='course-nouvel-an',KEY=REAL+(DEMO?'-demo':''), SIREN=4200;
-const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:0,r:1},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],words:{},wdone:[],wopen:false,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
-let S; try{S=DEMO?null:JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});
+const fresh=()=>({id:'cna-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),phase:'setup',players:Sprites.defaults(),log:[],m:{},used:[],off:[],custom:[],nomat:[],matok:[],set:{min:10,max:20,vol:.7,pen:1,r:2},photoAt:0,paused:false,left:0,nextAt:0,cur:null,lastCat:'',ny:false,won:{},gages:{},since:0,shoots:0,ev:[],words:{},wdone:[],wopen:false,alb:'cna-a'+Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join(''),albOn:false,albShow:false});
+let S; try{S=DEMO?null:JSON.parse(localStorage.getItem(KEY))}catch(e){} S=Object.assign(fresh(),S||{});if(!S.set.r)Object.assign(S.set,{min:10,max:20,r:1});if(S.set.r<2)Object.assign(S.set,{pen:1,r:2}); // une fausse accusation coûte 1 point
 if(DEMO){let r=null;try{r=JSON.parse(localStorage.getItem(REAL));}catch(e){}Demo.fill(S,r);}
 let awake=false, mock=0, photos=[], splashQ=[], splashing=null, spinT=0;
 const scene=new Scene($('#race'),$('#tags'));
@@ -135,6 +135,7 @@ let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem(SK))||[]);}c
 const keepSeen=()=>{if(!DEMO)try{localStorage.setItem(SK,JSON.stringify([...seen]));}catch(e){}};
 const see=id=>{const m=S.m[id];if(m&&mission(id)){seen.add(m.q[m.i]);keepSeen();}};
 const mission=id=>{const m=S.m[id];return m&&(m.done||0)<MAXM&&m.i<m.q.length?(m.k?POOL.k:POOL.a).get(m.q[m.i])||null:null;};
+const live=a=>S.phase==='live'&&!!S.m[a.id]?.read&&a.n===(S.m[a.id].done||0); // mission lue, et bien celle que la télécommande montrait
 function missionEnd(id,by){const t=mission(id);if(!t)return;see(id);const m=S.m[id],w=by||id;m.i++;m.done=(m.done||0)+1;m.read=false;S.won[w]=S.won[w]||{};const k=by?'det':'mis';S.won[w][k]=(S.won[w][k]||0)+1;
   addLog(by?`${P(by).name} démasque ${P(id).name}`:`${P(id).name} réussit sa mission secrète`,{[w]:4},'mission',{by:by||null,of:id});
   splash({cls:by?'bad':'',snd:by?'bad':'win',ms:9500,html:`<h2>${by?'Démasqué !':'Mission réussie !'}</h2><div class="who">${by?pl(id,{legs:'stand',arms:'up',face:'grr'})+pl(by,HAPPY):pl(id,HAPPY)}</div><p class="q">${esc(t)}</p><p>+4 points pour ${esc(P(w).name)}</p>`});scene.spot(by?id:w);changed();}
@@ -261,7 +262,7 @@ const CMD={
   bet(a){const c=S.cur;if(!c?.bets||c.who.includes(a.id)||!P(a.id)||c.judge===a.id)return;if(c.bets[a.id]===a.on)delete c.bets[a.id];else if(c.who.includes(a.on))c.bets[a.id]=a.on;snd.tick();changed(false);},
   nomat(a){if(!MATERIEL[a.k])return;S.nomat=S.nomat.includes(a.k)?S.nomat.filter(k=>k!==a.k):[...S.nomat,a.k];S.matok=S.matok.filter(k=>k!==a.k);changed(false);},
   matok(a){if(!MATERIEL[a.k])return;S.matok=S.matok.includes(a.k)?S.matok.filter(k=>k!==a.k):[...S.matok,a.k];S.nomat=S.nomat.filter(k=>k!==a.k);changed(false);},
-  mSeen(a){see(a.id);push();},unsee(){seen.clear();keepSeen();push();},
+  mSeen(a){see(a.id);if(S.m[a.id])S.m[a.id].read=true;save();push();},unsee(){seen.clear();keepSeen();push();},
   theme(){if(S.cur?.kind==='photo'){nextTheme();changed(false);}},
   selfie(a){if(pose)return;const c=S.cur;splashQ=[];nextSplash();pose={what:a.test?'test':c?.cam?'snap':'photo',theme:a.test?'Test de la caméra':c?.kind==='photo'?c.title:c?.kind==='final'?'Le classement final':c?.cam?c.title:String(a.theme||'Souvenir').slice(0,60),end:0};const p=pose;S.albShow=false;changed(false);
     camOn().then(ok=>{if(pose!==p){return;}if(!ok){pose=null;tell({t:'msg',m:'Caméra de l’écran indisponible : prends la photo avec ton téléphone.'});}else p.end=Date.now()+Math.min(30,Math.max(3,+a.s||10))*1000;push();});},
@@ -277,12 +278,12 @@ const CMD={
     if(S.phase==='finale')S.cur=null;else closeCur();changed();w.forEach(i=>scene.cheer(i));},
   game(a){const d={};let place=1;(a.groups||[]).forEach(g=>{g.forEach(i=>{if(P(i))d[i]=Math.max(0,7-place);});place+=g.length;});if(!Object.keys(d).length)return;const n=String(a.name||'').trim().slice(0,40)||'Jeu de société',w=a.groups[0].filter(P);w.forEach(i=>{(S.won[i]=S.won[i]||{}).jeu=(S.won[i].jeu||0)+1;});
     addLog(`${n} : victoire de ${w.map(i=>P(i).name).join(' et ')}`,d,'jeu');splash({snd:'win',ms:7000,html:`<p>${esc(n)}</p><h2>${w.map(i=>esc(P(i).name)).join(' et ')} !</h2><div class="who">${Object.keys(d).sort((x,y)=>d[y]-d[x]).map(i=>pl(i,d[i]===6?HAPPY:undefined).replace('</div>','<br>+'+d[i]+'</div>')).join('')}</div>`});changed();w.forEach(i=>scene.cheer(i));},
-  mOk(a){missionEnd(a.id);},mBy(a){if(a.by!==a.id&&P(a.by))missionEnd(a.id,a.by);},
+  mOk(a){if(live(a))missionEnd(a.id);},mBy(a){if(a.by!==a.id&&P(a.by)&&live(a))missionEnd(a.id,a.by);},
   mSkip(a){if(S.m[a.id]&&mission(a.id)){see(a.id);S.m[a.id].i++;S.m[a.id].read=false;changed(false);}},
   mRead(a){if(S.m[a.id]){see(a.id);S.m[a.id].read=true;changed(false);}},
-  mWrong(a){if(!S.set.pen||!P(a.id))return;addLog(`Fausse accusation de ${P(a.id).name}`,{[a.id]:-1},'corr');splash({cls:'bad',snd:'bad',ms:5500,html:`<h2>Fausse accusation !</h2><div class="who">${pl(a.id,{legs:'stand',arms:'down',face:'grr'})}</div><p>${esc(P(a.id).name)} perd 1 point</p>`});changed();},
+  mWrong(a){if(!S.set.pen||!P(a.id)||S.phase!=='live')return;const of=a.of!==a.id&&P(a.of);addLog(`Fausse accusation de ${P(a.id).name}${of?' contre '+of.name:''}`,{[a.id]:-1},'corr',of?{of:a.of}:undefined);splash({cls:'bad',snd:'bad',ms:5500,html:`<h2>Fausse accusation !</h2><div class="who">${pl(a.id,{legs:'stand',arms:'down',face:'cry'})}${of?pl(a.of,{legs:'stand',arms:'joie',face:'silly'}):''}</div><p>${esc(P(a.id).name)} perd 1 point</p>`});changed();},
   adjust(a){if(P(a.id)&&(a.n>0||score(a.id)>0)){addLog(`Correction pour ${P(a.id).name}`,{[a.id]:a.n>0?1:-1},'corr');changed();}},
-  undo(a){S.log=S.log.filter(l=>l.id!==a.id);changed();},
+  undo(a){const l=S.log.find(l=>l.id===a.id);if(l?.k==='mission'&&l.x?.of){const m=S.m[l.x.of],w=S.won[l.x.by||l.x.of],k=l.x.by?'det':'mis';if(m)m.done=Math.max(0,(m.done||0)-1);if(w?.[k])w[k]--;}S.log=S.log.filter(l=>l.id!==a.id);changed();},
   sleep(a){const p=P(a.id);if(!p)return;p.active=!p.active;if(!p.active)splash({snd:'win',ms:9000,html:`<h2>${p.kid?'Bonne nuit':'À bientôt'} ${esc(p.name)} !</h2><div class="who">${pl(p.id,{...HAPPY,crown:1})}</div><p>Trophée spécial : ${pick(['Étoile de la soirée','Plus beau sourire','Grande énergie du réveillon'])}</p>`});changed(false);},
   toggle(a){S.off=S.off.includes(a.id)?S.off.filter(i=>i!==a.id):[...S.off,a.id];changed(false);},
   add(a){if(a.t&&a.d){S.custom.push({id:'c'+Date.now(),cat:'perso',pts:a.pts===2?2:1,secs:Math.min(600,Math.max(0,+a.secs||0)),t:String(a.t).slice(0,40),d:String(a.d).slice(0,220)});changed(false);}},
