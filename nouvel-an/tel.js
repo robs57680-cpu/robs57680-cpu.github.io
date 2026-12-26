@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,off=0,tab='direct',online=false,sel=[],order=[],tie=false,gname='',theme='',pend=[],edit=null,modal=null;
+let S=null,off=0,tab='direct',online=false,sel=[],order=[],tie=false,gname='',theme='',lastT='',SNAP=null,pend=[],edit=null,modal=null;
 const local=location.hash==='#local';let id=location.hash.slice(1);
 try{if(!local){if(id)localStorage.setItem('cna-id',id);else id=localStorage.getItem('cna-id')||'';}}catch(e){}
 
@@ -9,7 +9,7 @@ let peer,conn,bc,last=0,timer;
 const dev=new URLSearchParams(location.search).get('peer'),PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
 function net(on,t){online=on;const e=$('#net');e.textContent=t||(on?'Télé connectée':'Reconnexion…');e.className=on?'ok':'wait';}
 function raw(m){if(local)bc.postMessage(m);else if(conn?.open)conn.send(m);}
-function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){toast('Photo affichée sur la télé !');draw();}}}
+function got(m){last=Date.now();if(!online){net(true);flush();}if(m.t==='state'){S=m.s;off=m.now-Date.now();draw();}if(m.t==='snap'){SNAP=m;draw();}if(m.t==='msg')toast(m.m);if(m.t==='photoOk'){const n=pend.length;pend=pend.filter(p=>p.id!==m.id);if(n!==pend.length){toast('Photo affichée sur la télé !');draw();}}}
 function send(c,a){if(!online){toast('Pas de liaison avec la télé, réessaie dans un instant.');return false;}raw({t:'cmd',c,a});return true;}
 function flush(){pend.forEach(p=>raw({t:'cmd',c:'photo',a:p}));}
 function dial(){
@@ -19,7 +19,7 @@ function dial(){
   p.on('open',()=>{const c=conn=p.connect(id,{reliable:true});c.on('open',()=>c.send({t:'hello'}));c.on('data',got);c.on('close',()=>retry());c.on('error',()=>retry());clearTimeout(timer);timer=setTimeout(()=>{if(p===peer&&!online)dial();},12000);});
   p.on('error',e=>{if(!(e.type==='network'&&conn?.open))retry(e.type==='peer-unavailable'?4000:3000);});
 }
-if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||e.data.t==='photoOk')got(e.data);};raw({t:'hello'});}
+if(local){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>{if(e.data.t==='state'||e.data.t==='pong'||['photoOk','snap','msg'].includes(e.data.t))got(e.data);};raw({t:'hello'});}
 else if(id)dial();
 setInterval(()=>{raw({t:'ping'});if(online&&Date.now()-last>13000){net(false);if(!local)dial();else raw({t:'hello'});}},4000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake();if(!local&&id&&(Date.now()-last>6000||!conn?.open)){net(false);dial();}});
@@ -43,28 +43,34 @@ const stepper=(k,t,n,lo,hi)=>`<div class="row"><span class="n">${t}</span>${btn(
 const counters=()=>{const k=S.players.filter(p=>p.kid).length,a=S.players.length-k,t=a+k;return stepper('a','Adultes',a,!a||t<=2,t>=8)+stepper('k','Enfants',k,!k||t<=2,t>=8)+'<p style="margin-top:8px">8 joueurs au maximum. Un enfant a des missions adaptées, un petit avantage aux défis, et n’est jamais tiré au sort pour un duel.</p>';};
 const miss=d=>Object.keys(d.m||{}).filter(k=>S.nomat.includes(k)),on=d=>!S.off.includes(d.id)&&!miss(d).length;
 function materiel(){const need={};DEFIS.filter(d=>d.m&&!S.off.includes(d.id)).forEach(d=>Object.entries(d.m).forEach(([k,q])=>{const n=q==='j'?S.players.length:q,x=need[k]=need[k]||{n:0,l:[]};x.n=Math.max(x.n,n);x.l.push(d.t);}));
+  need.coupe={n:1,l:['Photo finale']};
   const ks=Object.keys(MATERIEL).filter(k=>need[k]);if(!ks.length)return '<p>Aucun matériel nécessaire pour les défis actifs.</p>';
   return `<p>Pour les défis actifs, à ${S.players.length} joueurs. « Je n’ai pas » retire les défis concernés.</p>`+ks.map(k=>{const no=S.nomat.includes(k),ok=S.matok.includes(k);return `<div class="row mt ${no?'out':''}"><span class="n">${need[k].n>1?need[k].n+' × ':''}${esc(MATERIEL[k])}<small>${need[k].l.map(esc).join(', ')}</small></span>${btn('mk','Prêt',ok?'ok':'',`data-k="${k}"`)}${btn('mn','Je n’ai pas',no?'no':'',`data-k="${k}"`)}</div>`;}).join('');}
+const selfie=s=>btn('selfie',S.pose?'Regardez l’écran !':`Photo avec l’écran (${s} s)`,'big full',`data-s="${s}" ${S.pose?'disabled':''}`);
+const albumBtn=()=>S.albShow?btn('alb','Masquer le QR code des photos','full','data-on=""'):btn('alb','Afficher le QR code des photos','full',`data-on="1" ${S.photos?'':'disabled'}`);
 const V={
   direct(){
     if(S.phase==='setup')return `<h2>Combien êtes-vous ?</h2>${counters()}<h2>Les joueurs</h2><p>Touche un joueur pour changer son prénom et son avatar.</p><div class="who">${S.players.map(p=>pb(p,'edit')).join('')}</div>
       ${btn('gomat','Voir le matériel à préparer','full')}${btn('go','Commencer la soirée','big full')}<p style="margin-top:12px">Clique aussi une fois sur l’ordinateur pour activer le son. Le nombre de joueurs se fixe avant de commencer.</p>`;
     if(S.phase==='finale'&&!S.cur)return `<h2>La finale est jouée</h2><p>Rassemble tout le monde devant la télé, puis révèle le classement.</p>${btn('reveal','Révéler le vainqueur','big')}`;
-    if(S.phase==='podium')return `<h2>Le podium est à l’écran</h2>${btn('slides','Lancer le diaporama photos','big')}${btn('resume','Continuer à jouer','full')}`;
+    if(S.phase==='podium'&&S.cur?.kind==='final')return `<h2>Photo finale</h2><p>Les rôles sont affichés à l’écran, du premier au dernier. Donne la coupe au gagnant !</p>${selfie(15)}${btn('phone','Photo avec mon téléphone','full')}${btn('cancel','Annuler','full')}`;
+    if(S.phase==='podium')return `<h2>Le podium est à l’écran</h2>${btn('final','Photo finale du classement','big')}${albumBtn()}${btn('slides','Lancer le diaporama photos','full',S.photos?'':'disabled')}${btn('resume','Continuer à jouer','full')}`;
     const c=S.cur;let h='';
-    if(c){const k=(CATS[c.cat]||CATS.perso)[1];h=`<div class="cur" style="--k:${k}"><h2>${esc(c.title)}</h2><p>${esc(c.kind==='roue'?(spun(c)?P(c.who[0])?.name+' : '+c.txt:'La roue tourne sur la télé…'):c.txt)}</p>${c.adv?`<p>${esc(c.adv)}</p>`:''}${c.mat?`<p>Matériel : ${esc(c.mat)}</p>`:''}`;
+    if(c){const k=(CATS[c.cat]||CATS.perso)[1];h=`<div class="cur" style="--k:${k}"><h2>${esc(c.title)}</h2><p>${esc(c.kind==='roue'?(spun(c)?c.who.map(i=>P(i)?.name).join(', ')+' : '+c.txt:'La roue tourne sur la télé…'):c.txt)}</p>${c.adv?`<p>${esc(c.adv)}</p>`:''}${c.mat?`<p>Matériel : ${esc(c.mat)}</p>`:''}`;
       if(c.kind==='roue')h+=btn('cancel','C’est vu, on continue','big full');
-      else if(c.kind==='photo')h+=btn('goto','Prendre la photo','big full')+btn('cancel','Passer cette photo','full');
+      else if(c.kind==='photo')h+=`<p style="margin-top:8px">Thème ${c.i+1} sur ${c.themes.length}</p>`+selfie(10)+btn('phone','Photo avec mon téléphone','full')+`<div class="g2">${btn('theme',c.i+1<c.themes.length?'Thème suivant':'Passer ce thème')}${btn('cancel','Arrêter les photos')}</div>`;
       else{
         if(c.secs)h+=`<div class="time" id="tm">${c.secs}</div>`;
         if(c.secs||c.seq||c.stops)h+=btn('timer',c.seq?(c.start?'Rejouer la suite':'Montrer la suite'):c.start?'Relancer le chrono':'Lancer le chrono','big full');
+        if(c.cam&&c.snap&&SNAP?.at===c.at)h+=`<img class="prev" style="margin-top:10px" src="${SNAP.src}" alt="Photo de la chasse">${btn('selfie','Refaire la photo (5 s)','full','data-s="5"')}`;
+        else if(c.cam)h+=`<p style="margin-top:8px">${c.camKo?'La caméra de l’écran n’a pas marché : prends la photo avec ton téléphone à la fin du chrono.':'L’écran prendra la photo tout seul à la fin du chrono.'}</p>${c.camKo?btn('phone','Photo avec mon téléphone','full'):''}`;
         if(c.seq&&c.start)h+=`<p style="margin-top:8px">Réponse : <b>${c.seq.map(i=>SEQ[i][0]).join(', ')}</b></p>`;
         if(c.words)h+=`<div class="wl" data-wl>${esc(c.words.slice(wi*5,wi*5+5).join(' · '))}</div>${btn('words','Mots suivants','full')}`;
         if(c.bets)h+=`<p style="margin-top:12px">Les paris, avant de commencer :</p>`+act().filter(p=>!c.who.includes(p.id)&&p.id!==c.judge).map(p=>`<div class="row">${av(p.id)}<span class="n">${esc(p.name)}</span>${c.who.map(w=>btn('bet',esc(P(w)?.name),c.bets[p.id]===w?'ok':'',`data-id="${p.id}" data-on="${w}"`)).join('')}</div>`).join('');
         const running=c.stops&&c.start&&!act().every(p=>c.stops[p.id]);
         if(running)h+=`<p style="margin-top:10px">Touche chaque joueur quand il dit « stop ».</p><div class="who">${act().map(p=>pb(p,'stop',{dis:c.stops[p.id]})).join('')}</div>`;
         else{if(c.stops&&c.start){const b=Math.min(...Object.values(c.stops).map(x=>Math.abs(x-60)));if(!sel.length&&!c.seen){sel=Object.keys(c.stops).filter(i=>Math.abs(Math.abs(c.stops[i]-60)-b)<.05);}}
-          h+=`<p style="margin-top:12px">${c.q?esc(c.q)+` (+${c.pts} chacun)`:c.bets?`Qui gagne le duel ? +${c.pts} pour lui et pour les bons paris.`:`Qui gagne ${c.pts} point${c.pts>1?'s':''} ?`}</p>`+(c.teams?`<div class="g2">${c.teams.map((t,i)=>btn('team','Équipe '+(i+1)+'<br><small>'+t.map(x=>esc(P(x)?.name)).join(', ')+'</small>',t.every(x=>sel.includes(x))?'ok':'',`data-i="${i}"`)).join('')}</div>`:`<div class="who">${act().filter(p=>c.who.length!==2||c.who.includes(p.id)).map(p=>pb(p,'pick',{sel:sel.includes(p.id)})).join('')}</div>`)
+          h+=`<p style="margin-top:12px">${c.q?esc(c.q)+` (+${c.pts} chacun)`:c.bets?`Qui gagne le duel ? +${c.pts} pour lui et pour les bons paris.${c.judge?` ${esc(P(c.judge)?.name)}, juge, prend 1 point d’office.`:''}`:`Qui gagne ${c.pts} point${c.pts>1?'s':''} ?`}</p>`+(c.teams?`<div class="g2">${c.teams.map((t,i)=>btn('team','Équipe '+(i+1)+'<br><small>'+t.map(x=>esc(P(x)?.name)).join(', ')+'</small>',t.every(x=>sel.includes(x))?'ok':'',`data-i="${i}"`)).join('')}</div>`:`<div class="who">${act().filter(p=>(c.who.length!==2||c.who.includes(p.id))&&p.id!==c.judge).map(p=>pb(p,'pick',{sel:sel.includes(p.id)})).join('')}</div>`)
           +`<div class="g2">${btn('win',sel.length?'Valider':'Personne ne gagne','ok')}${c.bets?'':btn('everyone','Tout le monde')}</div>`;}
         if(S.phase==='live')h+=`<div class="g2">${btn('postpone','Pas maintenant (+5 min)')}${btn('cancel','Annuler ce défi')}</div>`;
       }h+='</div>';}
@@ -83,12 +89,12 @@ const V={
       <h2>Historique</h2>${S.log.length?[...S.log].reverse().slice(0,40).map(l=>`<div class="row"><span class="n">${esc(l.label)}<small>${Object.entries(l.d).map(([i,d])=>esc(P(i)?.name)+' '+(d>0?'+':'')+d).join(', ')}</small></span>${btn('undo','Annuler','',`data-id="${l.id}"`)}</div>`).join(''):'<p>Aucun point marqué pour l’instant.</p>'}`;},
   missions(){if(S.phase==='setup')return '<p>Les missions sont distribuées quand la soirée commence.</p>';if(S.phase!=='live')return '<p>Les missions sont terminées.</p>';
     return `<p>Chacun lit sa mission en secret sur ce téléphone. Dès qu’elle est réussie ou démasquée, la suivante arrive. 3 missions par personne.</p>`+S.players.map(p=>{const m=S.m[p.id];return `<div class="row">${av(p.id)}<span class="n">${esc(p.name)}<small>${!S.miss[p.id]?'Missions terminées':(m.read?'En cours':'À lire')+` : mission ${m.done+1} sur ${m.max}`}</small></span>${S.miss[p.id]?btn('mread','Lire',m.read?'':'ok',`data-id="${p.id}"`)+btn('mend','Valider','',`data-id="${p.id}"`):''}</div>`;}).join('')+(S.set.pen?btn('wrong','Fausse accusation (-1 point)','full'):'');},
-  photo(){const t=S.cur?.kind==='photo'?S.cur.title:'';if(t&&!theme)theme=t;
-    return `<h2>Envoyer une photo</h2>${pend.length?`<p>Envoi en cours : ${pend.length}</p>`:''}<input type="text" id="theme" maxlength="60" placeholder="Légende (facultatif)" value="${esc(theme)}">${btn('cam','Prendre une photo','big full')}${btn('file','Choisir dans mes photos','full')}<p style="margin-top:12px">Elle s’affiche en grand sur la télé, puis tourne dans un coin de l’écran. ${S.photos} photo${S.photos>1?'s':''} pour l’instant.</p>${btn('slides','Lancer le diaporama','full',S.photos?'':'disabled')}`;},
+  photo(){const t=S.cur?.kind==='photo'?S.cur.title:S.cur?.kind==='final'?'Le classement final':S.cur?.cam?S.cur.title:'';if(t!==lastT){theme=t;lastT=t;}
+    return `<h2>Envoyer une photo</h2>${pend.length?`<p>Envoi en cours : ${pend.length}</p>`:''}<input type="text" id="theme" maxlength="60" placeholder="Légende (facultatif)" value="${esc(theme)}">${btn('cam','Prendre une photo','big full')}${btn('file','Choisir dans mes photos','full')}${btn('selfie',S.pose?'Photo en cours…':'Photo avec la caméra de l’écran (10 s)','full',`data-s="10" ${S.pose?'disabled':''}`)}<p style="margin-top:12px">Elle s’affiche en grand sur la télé, puis tourne dans un coin de l’écran. ${S.photos} photo${S.photos>1?'s':''} pour l’instant.</p>${btn('slides','Lancer le diaporama','full',S.photos?'':'disabled')}${albumBtn()}`;},
   reglages(){const s=S.set;return `<h2>Rythme et son</h2><label>Un défi toutes les… <select id="rythme">${[[5,10],[8,15],[10,20],[15,30],[20,30],[30,45]].map(([a,b])=>`<option value="${a},${b}" ${s.min===a&&s.max===b?'selected':''}>${a} à ${b} min</option>`).join('')}</select></label>
       <label>Volume <input type="range" id="vol" min="0" max="1" step=".1" value="${s.vol}"></label>
       <label>Fausse accusation <select id="pen"><option value="0">Sans conséquence</option><option value="1" ${s.pen?'selected':''}>Fait perdre 1 point</option></select></label>
-      ${btn('mid','Tester l’alerte de minuit','full')}
+      ${btn('mid','Tester l’alerte de minuit','full')}${btn('selfie','Tester la caméra de l’écran','full','data-s="5" data-test="1"')}
       <h2>Matériel à préparer</h2><details id="d5"><summary>Voir la liste</summary>${materiel()}</details>
       <h2>Joueurs</h2>${S.phase==='setup'?counters():'<p>Le nombre de joueurs est fixé pendant la soirée. Un joueur qui s’en va : « Parti », plus bas.</p>'}${S.players.map(p=>`<div class="row">${av(p.id)}<span class="n">${esc(p.name)}</span>${btn('edit','Modifier','',`data-id="${p.id}"`)}</div>`).join('')}
       ${S.phase==='live'?'<details id="d2"><summary>Au lit, départs et corrections</summary>'+S.players.map(p=>`<div class="row"><span class="n">${esc(p.name)}</span>${btn('adj','-1','',`data-id="${p.id}" data-n="-1"`)}${btn('adj','+1','',`data-id="${p.id}" data-n="1"`)}${btn('sleep',p.active?(p.kid?'Au lit':'Parti'):'De retour','',`data-id="${p.id}"`)}</div>`).join('')+'</details>':''}
@@ -125,13 +131,13 @@ const A={
   eds(){keep();edit.name=edit.name.trim()||'Joueur';if(go('players',{list:S.players.map(p=>p.id===edit.id?edit:p)}))hide();},edd(){if(go('players',{list:S.players.filter(p=>p.id!==edit.id)}))hide();},
   addp(){let n=1;while(P('p'+n))n++;const u=S.players.map(p=>p.color);go('players',{list:[...S.players,{id:'p'+n,active:true,name:'Joueur '+n,color:Sprites.COLORS.find(c=>!u.includes(c))||'#25d0d8',skin:0,hair:n%8,style:n%7,hat:0}]});},
   go(){go('start');},launch(d){go('launch',{what:/^\d+$/.test(d.w)?+d.w:d.w||null});},postpone(){go('postpone');},cancel(){go('cancel');},pause(){go('pause');},timer(){sel=[];go('timer');},stop(d){go('stop',{id:d.id});},
-  goto(){tab='photo';theme=S.cur.title;draw(true);},words(){wi=(wi+1)%Math.floor(S.cur.words.length/5);draw(true);},
+  phone(){theme=S.cur?.kind==='final'?'Le classement final':S.cur?.title||'';lastT=theme;$('#cam').click();},selfie(d){go('selfie',{s:+d.s,test:!!d.test,theme:theme||'Souvenir'});},theme(){go('theme');},final(){go('final');},alb(d){go('album',{on:!!d.on});},words(){wi=(wi+1)%Math.floor(S.cur.words.length/5);draw(true);},
   bet(d){go('bet',{id:d.id,on:d.on});},mk(d){go('matok',{k:d.k});},mn(d){go('nomat',{k:d.k});},gomat(){tab='reglages';draw(true);$('#d5').open=true;$('#d5').scrollIntoView();},
   cnt(d){const kid=d.k==='k';let l=[...S.players];if(+d.n>0){let n=1;while(P('p'+n))n++;const u=l.map(p=>p.color);l.push({id:'p'+n,active:true,name:(kid?'Enfant ':'Joueur ')+n,color:Sprites.COLORS.find(c=>!u.includes(c))||'#25d0d8',skin:0,hair:n%8,style:n%6,hat:kid?4:0,...(kid?{kid:1}:{})});}else{const i=l.findLastIndex?.(p=>!!p.kid===kid)??l.map(p=>!!p.kid).lastIndexOf(kid);if(i>=0)l.splice(i,1);}go('players',{list:l});},
   async codes(){const t='Missions à supprimer : '+S.seen.join(' ');try{await navigator.clipboard.writeText(t);toast('Codes copiés !');}catch(e){show(`<h2>Codes des missions</h2><textarea readonly>${esc(t)}</textarea>${btn('close','Retour','full')}`);}},
   unsee(){ask('Réautoriser les missions vues ?','Elles pourront de nouveau être tirées au sort.','Réautoriser',()=>go('unsee'));},
   pick(d){if(S.cur.bets){sel=sel.includes(d.id)?[]:[d.id];return draw(true);}sel=sel.includes(d.id)?sel.filter(i=>i!==d.id):[...sel,d.id];draw(true);},team(d){const t=S.cur.teams[+d.i];sel=t.every(x=>sel.includes(x))?sel.filter(x=>!t.includes(x)):[...new Set([...sel,...t])];draw(true);},
-  everyone(){const c=S.cur;sel=c.who.length===2?[...c.who]:act().map(p=>p.id);draw(true);},win(){if(go('resolve',{ids:sel}))sel=[];},
+  everyone(){const c=S.cur;sel=c.who.length===2?[...c.who]:act().map(p=>p.id).filter(i=>i!==c.judge);draw(true);},win(){if(go('resolve',{ids:sel}))sel=[];},
   place(d){const i=order.findIndex(g=>g.includes(d.id));if(i>=0){order[i]=order[i].filter(x=>x!==d.id);order=order.filter(g=>g.length);}else if(tie&&order.length)order[order.length-1].push(d.id);else order.push([d.id]);if(!order.length)tie=false;draw(true);},
   tie(){tie=!tie;draw(true);},gclear(){order=[];tie=false;draw(true);},gok(){if(go('game',{name:gname,groups:order})){order=[];tie=false;gname='';toast('Résultat envoyé !');draw(true);}},
   undo(d){ask('Annuler ces points ?','La ligne sera retirée de l’historique et la course sera mise à jour.','Annuler les points',()=>go('undo',{id:d.id}),'no');},
@@ -145,7 +151,7 @@ const A={
   addd(){const t=$('#nt').value.trim(),x=$('#nd').value.trim();if(!t||!x)return toast('Il faut un titre et une consigne.');if(go('add',{t,d:x,pts:+$('#np').value,secs:+$('#ns').value})){document.activeElement?.blur();$('#nt').value=$('#nd').value='';toast('Défi ajouté !');}},
   finale(){ask('Lancer la finale ?','Le classement disparaît de l’écran et le dernier défi commence. Les missions non terminées ne rapporteront plus rien.','Lancer la finale',()=>go('finale'));},
   reveal(){go('reveal');},resume(){go('resume');},
-  reset(){ask('Tout remettre à zéro ?','Les points, les missions et les photos affichées sur la télé seront effacés. Les joueurs et leurs avatars restent. Les missions déjà vues ne ressortiront pas.','Tout effacer',()=>go('reset',{keep:1}),'no');},
+  reset(){ask('Tout remettre à zéro ?','Les points, les missions et toutes les photos de l’écran seront effacés : récupère l’album avant. Les joueurs et leurs avatars restent. Les missions déjà vues ne ressortiront pas.','Tout effacer',()=>go('reset',{keep:1}),'no');},
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;document.activeElement?.blur();scrollTo(0,0);return draw(true);}const b=e.target.closest('[data-c]');if(b&&A[b.dataset.c])A[b.dataset.c](b.dataset);});
 document.addEventListener('input',e=>{if(e.target.id==='gname')gname=e.target.value;if(e.target.id==='theme')theme=e.target.value;});

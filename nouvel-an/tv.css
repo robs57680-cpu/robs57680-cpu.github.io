@@ -55,3 +55,13 @@ section{position:absolute;inset:0}
 header{cursor:pointer}
 #card .mat{font-size:calc(var(--u)*1.7);color:var(--dim)}#card .pari{font-size:calc(var(--u)*2.1);color:var(--sun)}
 .side{text-align:center}.bets{--w:4.6;display:flex;justify-content:center;gap:calc(var(--u)*.6);min-height:calc(var(--u)*7.4)}.bets .pl{font-size:calc(var(--u)*1.3)}#splash .who.mini{--w:7.5}
+
+#cam{background:#000}#cam video,#cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#cam video{transform:scaleX(-1)}#cam img{object-fit:contain}
+#cam .top{position:absolute;inset:0 0 auto 0;background:rgba(13,8,38,.82);padding:calc(var(--u)*1.4) calc(var(--u)*3);display:flex;align-items:baseline;gap:calc(var(--u)*2.5)}#cam .top:empty{display:none}#cam h2{font-size:calc(var(--u)*4.2);color:var(--sun);white-space:nowrap}#cam .top p{font-size:calc(var(--u)*2);line-height:1.3}
+#cam .num{position:absolute;right:calc(var(--u)*3);top:50%;transform:translateY(-50%);font:700 calc(var(--u)*15) Pix;line-height:1;color:var(--sun);text-shadow:0 .05em 0 var(--ink),0 0 .12em var(--ink)}#cam .num.low{color:var(--red)}
+#cam .strip{position:absolute;inset:auto 0 0 0;background:rgba(13,8,38,.8);--w:4.6}#cam .strip:empty{display:none}#cam .strip .roles{padding:calc(var(--u)*.6) calc(var(--u)*2)}#cam .strip small{display:none}#cam .strip .role b{font-size:calc(var(--u)*1.5)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.flash.on{animation:fl .7s ease-out}@keyframes fl{from{opacity:1}to{opacity:0}}
+.roles{display:flex;justify-content:space-between;gap:calc(var(--u)*1)}.role{flex:1;text-align:center;font-family:Pix}.role b{display:block;font-size:calc(var(--u)*1.9);color:var(--sun);font-weight:400;margin-top:.2em}.role small{display:block;font:400 calc(var(--u)*1.35)/1.25 Bri;color:var(--dim)}
+#album{background:rgba(13,8,38,.97);display:flex;flex-direction:column;justify-content:center;padding:calc(var(--u)*6)}#album h2{font-size:calc(var(--u)*7);line-height:1;color:var(--sun)}#album p{font-size:calc(var(--u)*2.1);line-height:1.45;margin-top:1em;max-width:24em}#album .q svg{width:calc(var(--u)*34);height:auto;display:block;background:#fff}
+.wh{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.5);margin-bottom:.4em}.wh.many{--w:6.5}.row{flex-wrap:wrap}
+#card .pari{max-width:none}#card.duel{gap:calc(var(--u)*1.3);padding-block:calc(var(--u)*3)}#card.duel .pts{top:calc(var(--u)*3.4)}#card.duel h2{font-size:calc(var(--u)*6)}

@@ -41,6 +41,8 @@ const Sprites = (() => {
     p(sk2,13,hy+6,2,2);                                // oreille
     const eye = '#1b1433';
     if (face==='sleep') { p(eye,18,hy+6,2,1); p(eye,22,hy+6,2,1); }
+    else if (face==='cry') { p(eye,18,hy+5,2,1); p(eye,22,hy+5,2,1); p('#5cc8ff',18,hy+6,2,5); p('#5cc8ff',22,hy+6,2,5); p('#7b1e2e',20,hy+9,2,2); }
+    else if (face==='silly') { p('#fff',17,hy+3,3,4); p('#fff',22,hy+3,3,4); p(eye,19,hy+4,1,2); p(eye,22,hy+4,1,2); p('#7b1e2e',18,hy+8,6,2); p('#ff7a8a',21,hy+9,2,3); }
     else if (face==='grr') { p(eye,18,hy+5,2,2); p(eye,22,hy+5,2,2); p(eye,17,hy+3,3,1); p(eye,22,hy+3,3,1); p(eye,19,hy+9,4,1); }
     else { const bl = o.blink; p(eye,18,hy+(bl?6:4),2,bl?1:3); p(eye,22,hy+(bl?6:4),2,bl?1:3); if(!bl){p('#fff',18,hy+4);p('#fff',22,hy+4);} }
     if (face==='happy') { p('#7b1e2e',19,hy+8,4,2); } else if (face==='ok') p('#b0524a',20,hy+9,3,1);
@@ -67,6 +69,7 @@ const Sprites = (() => {
     if (hat==='couronne') { const y=hy-7; p('#ffd23f',12,y+3,12,3); [12,17,22].forEach(x=>p('#ffd23f',x,y,2,4)); p('#ff4d6d',14,y+4,1,1); p('#3d8bff',18,y+4,1,1); p('#35d07f',21,y+4,1,1); p('#d99a10',12,y+6,12,1); }
     // bras avant
     if (arms==='run') { const s=[-3,0,3,0][f]; p(top,17+Math.round(s/2),by+2,3,3); p(top,17+s,by+4,3,2); p(skin,18+s,by+6,3,2); }
+    if (arms==='cup') { p(top,18,by+2,5,3); p(skin,23,by+2,3,3); const y=by-10; p('#ffd23f',24,y,8,6); p('#ffd23f',25,y+6,6,2); p('#ffd23f',27,y+8,2,3); p('#d99a10',25,y+11,6,2); p('#ffd23f',22,y+1,2,1); p('#ffd23f',22,y+1,1,3); p('#ffd23f',32,y+1,2,1); p('#ffd23f',33,y+1,1,3); p('#fff2a8',25,y+1,1,4); }
     if (arms==='bar') { p(top,18,by+2,5,3); p(skin,23,by+2,3,3); }
     if (arms==='down') { p(top,17,by+2,3,5); p(skin,17,by+7,3,2); }
     if (arms==='up') { p(top,22,by-3,3,6); p(skin,22,by-6,3,3); }
