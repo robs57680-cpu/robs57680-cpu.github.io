@@ -211,7 +211,7 @@ function albumServe(){
   p.on('disconnected',()=>setTimeout(()=>{if(albPeer===p&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},3000));
   p.on('error',e=>{if(e.type==='peer-unavailable'||p.open)return;setTimeout(()=>{if(albPeer===p){try{p.destroy();}catch(e){}albPeer=null;albumServe();}},6000);});
 }
-function qrSvg(page,hash){const u=new URL(page,location.href);u.search=location.search;u.hash=hash;const q=qrcode(0,'M');q.addData(u.href);q.make();return [q.createSvgTag({cellSize:4,margin:12,scalable:true}),u.href];}
+function qrSvg(page,hash){const u=new URL(page,location.href);u.search=location.search;u.searchParams.delete('r');u.hash=hash;const q=qrcode(0,'M');q.addData(u.href);q.make();return [q.createSvgTag({cellSize:4,margin:12,scalable:true}),u.href];}
 let albKey='';
 function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albKey='';return;}const k=S.alb+photos.length+'.'+S.players.length;if(k===albKey)return;albKey=k;const [svg,h]=qrSvg('album.html',S.alb+'.'+S.players.length);window.ALBUM=h;
   el.innerHTML=`<div class="box"><div><h2>Les photos<br>de la soirée</h2><p>Scanne ce code pour récupérer ${photos.length>1?`les ${photos.length} photos`:'la photo'} sur ton téléphone.</p><p>Reste sur le même Wi-Fi, et garde cette page ouverte pendant le téléchargement.</p></div><div class="q">${svg}</div></div>`;}
@@ -220,13 +220,13 @@ $('#album').addEventListener('click',()=>CMD.album({on:false}));
 /* ---------- photos ---------- */
 const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos'+(DEMO?'-demo':''),1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null);};});
 navigator.storage?.persist?.().catch(()=>{});
-(DEMO?idb(s=>s.clear()).then(()=>Demo.photos(S,store)).then(()=>[]):idb(s=>s.getAll())).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=await small(blob);}push();});
+(DEMO?idb(s=>s.clear()).then(()=>Demo.photos(S,store)).then(()=>[]):idb(s=>s.getAll())).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=x.th?URL.createObjectURL(new Blob([x.th],{type:'image/jpeg'})):await small(blob);}push();}).catch(e=>console.error(e));
 let polaI=-1;setInterval(()=>{const el=$('#pola');if(!photos.some(p=>p.src)||hidden()){el.hidden=true;return;}do polaI=(polaI+1)%photos.length;while(!photos[polaI].src);el.hidden=false;el.querySelector('img').src=photos[polaI].src;el.querySelector('figcaption').textContent=photos[polaI].theme||'Souvenir';},11000);
 // L'original reste intact (blob) ; src est une copie réduite, seulement pour l'affichage à l'écran.
 const toBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'});};
 async function small(blob){const u=URL.createObjectURL(blob),im=new Image();im.src=u;try{await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));if(k===1)return u;
   const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!b)return u;URL.revokeObjectURL(u);return URL.createObjectURL(b);}catch(e){return u;}}
-async function store(p){if(photos.some(x=>x.id===p.id))return null;const q={id:p.id,theme:String(p.theme||'').slice(0,60),blob:p.blob,src:''};photos.push(q);p.blob.arrayBuffer().then(buf=>idb(s=>s.add({id:q.id,theme:q.theme,type:q.blob.type,buf})));q.src=await small(p.blob);return q;}
+async function store(p){if(photos.some(x=>x.id===p.id))return null;const q={id:p.id,theme:String(p.theme||'').slice(0,60),blob:p.blob,src:''};photos.push(q);q.src=await small(p.blob);Promise.all([p.blob.arrayBuffer(),fetch(q.src).then(r=>r.arrayBuffer()).catch(()=>null)]).then(([buf,th])=>idb(s=>s.add({id:q.id,theme:q.theme,type:q.blob.type,buf,th})));return q;}
 async function photo(a){const p=await store(a);if(!p)return;const k=S.cur?.kind;showPhoto(p,k==='photo'?7000:12000,'pop');if(k==='photo')nextTheme();if(k==='final'){S.cur=null;S.albOn=S.albShow=true;albumServe();}changed(false);}
 // Réception d'un fichier par morceaux
 const PART=196608,ups=new Map();
@@ -279,7 +279,7 @@ const CMD={
   set(a){for(const k of ['min','max','vol','pen'])if(typeof a[k]==='number')S.set[k]=a[k];if(S.set.max<S.set.min)S.set.max=S.set.min;if((a.min||a.max)&&S.phase==='live'&&!S.paused)schedule();changed(false);if('vol'in a)snd.pop();},
   slides(){shuffle(photos).slice(0,25).forEach(p=>showPhoto(p,5000));},skip(){nextSplash();},
   update(){updateApp();},
-  demo(a){try{save();peer?.destroy();albPeer?.destroy();}catch(e){}const u=new URL(location.href);if(a.on)u.searchParams.set('demo','1');else u.searchParams.delete('demo');location.replace(u.href);},
+  demo(a){try{save();peer?.destroy();albPeer?.destroy();}catch(e){}const u=new URL(location.href);if(a.on)u.searchParams.set('demo','1');else u.searchParams.delete('demo');u.searchParams.delete('r');leave().then(()=>location.replace(u.href));},
   mid(){if(partyTill)return;midAlert('10');setTimeout(()=>{splashQ=[];nextSplash();mock=Date.now()+12000;},6000);},
   finale(){if(S.phase!=='live')return;S.cur=null;S.phase='finale';splashQ=[];nextSplash();open_(FINALE);changed(false);},
   reveal(){if(S.phase!=='finale')return;S.cur=null;S.phase='podium';splashQ=[];nextSplash();changed(false);podium();},
@@ -344,4 +344,4 @@ if(S.phase==='podium')podium();
 if(S.phase==='live'&&Object.values(S.m).some(m=>typeof m.q[0]==='number'))deal(); // ancienne version
 if(qs.get('decor'))scene.force=qs.get('decor');
 if(DEMO){$('#hint').textContent='Démo de la fin de partie, avec une soirée inventée. Touche « Voir la démo », puis « Lancer la finale » sur ton téléphone.';const b=document.createElement('button');b.id='quit';b.textContent='Quitter la démo';b.onclick=()=>CMD.demo({});$('#stage').append(b);}
-qr();line();changed(false);connect();
+qr();line();changed(false);window.READY=true;connect();

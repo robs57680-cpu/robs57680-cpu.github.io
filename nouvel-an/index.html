@@ -2,7 +2,17 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>La Course du Nouvel An</title><meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path fill='%23ffd23f' d='M2 1h6v4H7v1H6v1h1v1H3V7h1V6H3V5H2z'/></svg>">
-<link rel="stylesheet" href="base.css?v=17"><link rel="stylesheet" href="tv.css?v=17"></head><body>
+<link rel="stylesheet" href="base.css?v=18"><link rel="stylesheet" href="tv.css?v=18">
+<script>
+// Écrit volontairement en vieux JavaScript : doit marcher même si le reste échoue
+(function(){var shown=false;
+function box(m){if(window.READY||shown||!document.body)return;shown=true;var d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99;background:#160f2e;color:#fff;font:20px/1.5 sans-serif;padding:8vh 8vw;overflow:auto';
+d.innerHTML='<h2 style="font-size:32px;color:#ffd23f;position:static">L’écran n’a pas pu démarrer</h2><p style="margin:16px 0">Touche « Recharger ». Si ça continue, envoie une photo de cette page à Claude.</p><p id="errm" style="background:#2a2266;padding:12px;margin:16px 0;word-break:break-word;font-size:16px"></p><button id="e1" style="font-size:22px;padding:14px 20px;margin-right:12px">Recharger</button><button id="e2" style="font-size:22px;padding:14px 20px">Revenir à la partie</button>';
+document.body.appendChild(d);document.getElementById('errm').textContent=m+' | '+navigator.userAgent;
+document.getElementById('e1').onclick=function(){location.replace(location.pathname+(location.search.indexOf('demo')>=0?'?demo=1&':'?')+'r='+new Date().getTime());};document.getElementById('e2').onclick=function(){location.replace(location.pathname+'?r='+new Date().getTime());};}
+window.addEventListener('error',function(e){var t=e.target;box(t&&t.src?'Fichier non chargé : '+t.src:(e.message||'Erreur')+' '+(e.filename||'').split('/').pop()+':'+e.lineno);},true);
+setTimeout(function(){box('Démarrage trop long');},15000);})();
+</script></head><body>
 <div id="stage">
   <canvas id="race"></canvas><div id="tags"></div>
   <header><h1>La Course du Nouvel An</h1><div id="chips"></div><time id="clock"></time></header>
@@ -23,5 +33,5 @@
   </div><div id="qr"></div></div><div id="line"></div><div id="ver"><span></span><button class="ghost" hidden>Mettre à jour</button></div></section>
 </div>
 <script src="lib/peerjs.min.js"></script><script src="lib/qrcode.js"></script>
-<script src="version.js?v=17"></script><script src="data.js?v=17"></script><script src="secret.js?v=17"></script><script src="sprites.js?v=17"></script><script src="scene.js?v=17"></script><script src="demo.js?v=17"></script><script src="tv.js?v=17"></script>
+<script src="version.js?v=18"></script><script src="data.js?v=18"></script><script src="secret.js?v=18"></script><script src="sprites.js?v=18"></script><script src="scene.js?v=18"></script><script src="demo.js?v=18"></script><script src="tv.js?v=18"></script>
 </body></html>
