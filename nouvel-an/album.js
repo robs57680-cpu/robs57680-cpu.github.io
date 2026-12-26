@@ -1,5 +1,5 @@
 'use strict';
-const $=q=>document.querySelector(q),id=location.hash.slice(1),dev=new URLSearchParams(location.search).get('peer'),PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
+const $=q=>document.querySelector(q),[id,NB]=location.hash.slice(1).split('.'),dev=new URLSearchParams(location.search).get('peer'),PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
 let items=null,files=new Map(),peer,conn,last=0,tries=0;
 const msg=t=>$('#msg').textContent=t;
 const slug=s=>(s||'photo').normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'photo';
@@ -29,4 +29,13 @@ $('#all').onclick=async()=>{const L=lots[lot];if(!L)return;
   if(touch&&navigator.canShare?.({files:L})){try{await navigator.share({files:L});}catch(e){if(e.name==='AbortError')return;return save(L);}}else await save(L);
   if(lots.length>1){lot=(lot+1)%lots.length;name();}};
 async function save(L){for(const f of L){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}}
+/* ---------- question, message, puis photos ---------- */
+const nbsp=s=>s.replace(/ ([!?:;»])/g,'\u00a0$1'),N=Math.min(8,Math.max(2,+NB||6)),AV=Sprites.defaults();let mine=-1;
+const see=k=>{for(const s of ['q','mot','photos'])$('#'+s).hidden=s!==k;scrollTo(0,0);};
+for(let i=0;i<N;i++){const b=document.createElement('button');b.textContent=i===N-1?'Dernier':i?i+1+'e':'1er';b.style.setProperty('--c',Sprites.COLORS[i]);if(i===N-1&&N%2)b.className='last';b.onclick=()=>answer(i);$('#places').append(b);}
+function answer(i){mine=i;const k=i===N-1&&i?5:Math.min(i,4),m=MESSAGES[k],e=$('#mot');e.innerHTML='<canvas></canvas><h1></h1><p></p><button class="big" style="margin-top:24px">Voir les photos</button><button class="full">Changer ma place</button>';
+  Sprites.paint(e.querySelector('canvas'),AV[k],m.o);e.querySelector('h1').textContent=nbsp(m.t);e.querySelector('p').textContent=nbsp(N===6?m.d:m.d.replace('les cinq autres','les autres'));
+  if(m.ps){const p=document.createElement('p');p.className='ps';p.textContent=nbsp(m.ps);e.querySelector('p').after(p);}
+  const [a,b]=e.querySelectorAll('button');a.onclick=()=>see('photos');b.onclick=()=>see('q');see('mot');}
+$('#back').onclick=()=>see(mine<0?'q':'mot');
 if(!id)msg('Scanne le QR code affiché sur l’écran de la soirée.');else if(!window.Peer)msg('Recharge la page.');else dial();

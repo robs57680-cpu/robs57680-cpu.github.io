@@ -209,7 +209,7 @@ function albumServe(){
 }
 function qrSvg(page,hash){const u=new URL(page,location.href);u.search=location.search;u.hash=hash;const q=qrcode(0,'M');q.addData(u.href);q.make();return [q.createSvgTag({cellSize:4,margin:12,scalable:true}),u.href];}
 let albKey='';
-function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albKey='';return;}const k=S.alb+photos.length;if(k===albKey)return;albKey=k;const [svg,h]=qrSvg('album.html',S.alb);window.ALBUM=h;
+function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albKey='';return;}const k=S.alb+photos.length+'.'+S.players.length;if(k===albKey)return;albKey=k;const [svg,h]=qrSvg('album.html',S.alb+'.'+S.players.length);window.ALBUM=h;
   el.innerHTML=`<div class="box"><div><h2>Les photos<br>de la soirée</h2><p>Scanne ce code pour récupérer ${photos.length>1?`les ${photos.length} photos`:'la photo'} sur ton téléphone.</p><p>Reste sur le même Wi-Fi, et garde cette page ouverte pendant le téléchargement.</p></div><div class="q">${svg}</div></div>`;}
 $('#album').addEventListener('click',()=>CMD.album({on:false}));
 
