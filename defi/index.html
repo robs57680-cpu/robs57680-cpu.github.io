@@ -12,6 +12,15 @@
 <meta name="bs-version" content="2026-12-27.3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.google.com">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="modulepreload" href="defi.js?v=2026-12-28.1">
+<link rel="modulepreload" href="firebase-config.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=IBM+Plex+Mono:wght@500;600&family=Work+Sans:wght@400;500;600;700&family=Permanent+Marker&family=Rubik+Distressed&family=Great+Vibes&family=Caveat:wght@500;700&family=Kaushan+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 
@@ -4838,8 +4847,13 @@ box-shadow:-4px 0 16px rgba(255,45,140,.55),4px 0 16px rgba(0,229,255,.55)}
 </style>
 </head>
 <body class="dfp-body" data-tab="today">
-<main id="main" class="stack"></main>
+<main id="main" class="stack"><div class="dfp dfp-load"><span class="dfp-brand">BOX SCORE</span><p class="dfp-sub">Chargement du WOD…</p></div></main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="defi.js?v=2026-12-27.3"></script>
+<script>
+/* le programme de la page n'arrive pas : on recharge (2 fois au plus) */
+window.dfpRe=function(){try{var n=Number(sessionStorage.getItem('bs-defi-rt'))||0;if(!window.__dfpOn&&n<2){sessionStorage.setItem('bs-defi-rt',n+1);location.reload();}}catch(e){}};
+setTimeout(window.dfpRe,25000);
+</script>
+<script type="module" src="defi.js?v=2026-12-28.1" onerror="setTimeout(window.dfpRe,1500)"></script>
 </body>
 </html>
