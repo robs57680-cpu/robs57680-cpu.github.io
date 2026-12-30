@@ -37,11 +37,15 @@ const btn=(c,t,k='',d='')=>`<button data-c="${c}" class="${k}" ${d}>${t}</button
 const pb=(p,k,o={})=>`<button class="pb ${o.sel?'sel':''} ${p.active?'':'off'}" data-c="${k}" data-id="${p.id}" style="--c:${p.color}" ${o.dis?'disabled':''}>${o.r?`<span class="r">${o.r}</span>`:''}${av(p.id)}<span>${esc(p.name)}</span></button>`;
 const TABS=[['direct','En direct'],['jeux','Jeux'],['missions','Missions'],['photo','Photo'],['reglages','Réglages']];
 
+// Tant que le doigt est posé, on ne redessine pas : sinon le bouton disparaît sous le doigt et l'appui est perdu
+let down=0,late=false,upT;document.addEventListener('pointerdown',()=>{clearTimeout(upT);down=Date.now();},true);
+for(const v of ['pointerup','pointercancel'])document.addEventListener(v,()=>upT=setTimeout(()=>{down=0;if(late){late=false;draw();}},120),true);
 function draw(force){
+  if(!force&&Date.now()-down<2000){late=true;return;}
   if(!force&&document.activeElement?.matches('input[type=text],textarea,select,input[type=range],input[type=number]')&&$('#main').contains(document.activeElement))return;
   $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');$('#title').textContent=TABS.find(t=>t[0]===tab)[1];
   const m=$('#main');if(!S){m.innerHTML=id?'<p>Recherche de la télé… Vérifie que l’écran de jeu est ouvert et que ce téléphone est sur le même Wi-Fi.</p>':'<p>Ouvre d’abord l’écran de jeu sur l’ordinateur, puis scanne son QR code avec l’appareil photo de ce téléphone.</p>';return;}
-  const open=[...m.querySelectorAll('details[open]')].map(d=>d.id);m.innerHTML=(S.demo?`<div class="row" style="background:var(--red);padding:8px 12px;margin-bottom:14px"><span class="n">Démo : ta vraie partie n’est pas touchée</span>${btn('demo0','Quitter')}</div>${tab==='direct'&&S.phase==='live'?btn('finale','Lancer la finale','big')+'<div style="height:18px"></div>':''}`:'')+V[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true;});paint(m);clock();
+  const open=[...m.querySelectorAll('details[open]')].map(d=>d.id);m.innerHTML=(S.demo?`<div class="row" style="background:var(--red);padding:8px 12px;margin-bottom:14px"><span class="n">Démo : ta vraie partie n’est pas touchée</span>${btn('demo0','Quitter')}</div>${tab==='direct'&&S.phase==='live'?btn('finale','Lancer la finale','big')+'<div style="height:18px"></div>':''}`:'')+(S.old&&tab==='direct'?`<div class="row" style="background:var(--red);padding:12px;margin-bottom:14px;display:block"><p style="color:#fff">Une ancienne partie est encore en mémoire.</p>${btn('reset','Nouvelle soirée','big')}</div>`:'')+V[tab]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true;});paint(m);clock();
 }
 const stepper=(k,t,n,lo,hi)=>`<div class="row"><span class="n">${t}</span>${btn('cnt','−','',`data-k="${k}" data-n="-1" aria-label="moins" ${lo?'disabled':''}`)}<span class="sc">${n}</span>${btn('cnt','+','',`data-k="${k}" data-n="1" aria-label="plus" ${hi?'disabled':''}`)}</div>`;
 const counters=()=>{const k=S.players.filter(p=>p.kid).length,a=S.players.length-k,t=a+k;return stepper('a','Adultes',a,!a||t<=2,t>=8)+stepper('k','Enfants',k,!k||t<=2,t>=8)+'<p style="margin-top:8px">8 joueurs au maximum. Un enfant a des missions adaptées, un petit avantage aux défis, et n’est jamais tiré au sort pour un duel.</p>';};

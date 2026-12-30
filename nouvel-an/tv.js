@@ -37,12 +37,13 @@ const plur=n=>n+(Math.abs(n)>1?' points':' point');
 /* ---------- défis ---------- */
 const all=()=>[...DEFIS,...S.custom];
 const mday=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
-const after=()=>S.ny||(new Date().getHours()<12);
+const isNy=()=>S.ny&&Date.now()-(S.nyAt||0)<12*3600000; // seulement la nuit du passage à la nouvelle année
+const after=()=>isNy()||(new Date().getHours()<12);
 const quiet=()=>{const m=mday();return m>=1420||m<15;};
 function schedule(min){const a=S.set.min,b=Math.max(a,S.set.max);S.nextAt=Date.now()+(min??(a+Math.random()*(b-a)))*60000;S.left=0;}
 const inWin=d=>{const m=mday();return d.win.some(([a,b])=>m>=a&&m<b);};
 const hasMat=d=>!Object.keys(d.m||{}).some(k=>S.nomat.includes(k));
-function eligible(){const n=act().length,ad=act().filter(p=>!p.kid).length;return all().filter(d=>!S.off.includes(d.id)&&hasMat(d)&&!d.newyear&&(!d.win||inWin(d))&&(!after()||d.calm!==false)&&(d.cat!=='duel'||(ad>=2&&(!d.judge||n>=3)))&&((!d.team&&!d.sides)||n>=4));}
+function eligible(){const n=act().length,ad=act().filter(p=>!p.kid).length;return all().filter(d=>!S.off.includes(d.id)&&!(Date.now()-(S.later?.[d.id]||0)<25*60000)&&hasMat(d)&&!d.newyear&&(!d.win||inWin(d))&&(!after()||d.calm!==false)&&(d.cat!=='duel'||(ad>=2&&(!d.judge||n>=3)))&&((!d.team&&!d.sides)||n>=4));}
 function chooseDefi(kind){
   let e=eligible().filter(d=>kind?d.cat===kind:d.cat!=='photo'); if(!e.length)return null;
   let u=e.filter(d=>!S.used.includes(d.id)); if(!u.length){S.used=S.used.filter(id=>!e.find(d=>d.id===id));u=e;}
@@ -54,7 +55,7 @@ function launch(what){
   let d=typeof what==='object'&&what?what:what?(all().find(x=>x.id===what)||chooseDefi(what)):null;
   if(!d){
     const ny=DEFIS.find(x=>x.newyear);
-    if(S.ny&&!S.used.includes(ny.id)&&!S.off.includes(ny.id))d=ny;
+    if(isNy()&&!S.used.includes(ny.id)&&!S.off.includes(ny.id))d=ny;
     // séance photo : le 4e rendez-vous, soit environ toutes les heures
     else if((S.since>=3||(S.since>=2&&Date.now()-S.photoAt>=50*60000))&&(d=chooseDefi('photo'))){}
     else if(d=eligible().find(x=>x.win&&!S.used.includes(x.id))){}
@@ -147,7 +148,7 @@ function midnight(now){
   const el=$('#mid');if(partyTill){if(now<partyTill)return;partyTill=0;mock=0;mid=0;el.hidden=true;scene.fireworks(false);snd.pop();}
   if(!mid||mock)mid=nextMid();const d=(mid-now)/1000;
   if(d<=0){const was=mid,test=!!mock;mid=0;mock=0;fired={};if(now-was<120000){partyTill=now+30000;const y=new Date(was+3600000).getFullYear();scene.fireworks(true);el.hidden=false;el.innerHTML=`<div class="by">BONNE ANNÉE<br>${test?'(test)':new Date(was+3600000).getMonth()===0?y:'!'}</div>`;snd.fan();setTimeout(()=>snd.fan(),1800);S.players.forEach(p=>scene.cheer(p.id));}
-    if(!test){S.ny=true;addEv('Minuit : bonne année !','minuit');if(S.phase==='live')S.nextAt=Math.max(S.nextAt,now+15*60000);changed(false);}return;}
+    if(!test&&S.phase!=='setup'){const y=new Date(was+3600000);if(y.getMonth()===0&&y.getDate()===1){S.ny=true;S.nyAt=now;}addEv('Minuit : bonne année !','minuit');if(S.phase==='live')S.nextAt=Math.max(S.nextAt,now+15*60000);changed(false);}return;}
   if(d<=60||mock){const n=Math.ceil(d);el.hidden=false;if(el.dataset.n!==''+n){el.dataset.n=n;el.innerHTML=`<small>${n>10?'Tous ensemble devant l’écran !':''}</small><div class="n">${n}</div>`;n<=10?snd.beep():snd.tick();}return;}
   el.hidden=true;
   for(const [k,lim,low] of [['10',600,330],['5',300,90]])if(d<=lim&&d>low&&!fired[k]){fired[k]=1;midAlert(k);}
@@ -156,7 +157,9 @@ function midAlert(k){splash({first:true,cls:'',ms:10000,snd:'gong',html:`<h2>Min
 
 /* ---------- finale ---------- */
 function trophies(r){
-  const T={},left=new Set(r.map(x=>x.id)),give=(id,t)=>{if(left.has(id)){T[id]=t;left.delete(id);}},best=(k)=>{const a=[...left].map(i=>[i,(S.won[i]||{})[k]||0]).sort((a,b)=>b[1]-a[1])[0];return a&&a[1]>0?a[0]:null;};
+  const W={},plus=(i,k)=>{(W[i]=W[i]||{})[k]=(W[i][k]||0)+1;};   // recompté sur l’historique, donc juste après une annulation
+  S.log.forEach(l=>{const x=l.x||{};if(l.k==='mission')plus(x.by||x.of,x.by?'det':'mis');for(const i in l.d){if(l.k==='jeu'&&l.d[i]===6)plus(i,'jeu');if(l.k==='defi'&&l.d[i]>0&&i!==x.J)plus(i,x.good?.includes(i)?'pari':'defi');}});
+  const T={},left=new Set(r.map(x=>x.id)),give=(id,t)=>{if(left.has(id)){T[id]=t;left.delete(id);}},best=(k)=>{const a=[...left].map(i=>[i,(W[i]||{})[k]||0]).sort((a,b)=>b[1]-a[1])[0];return a&&a[1]>0?a[0]:null;};
   r.filter(x=>x.rank===1).forEach(x=>give(x.id,'Légende de la soirée'));
   [['det','Détective en chef'],['mis','Agent secret'],['defi','Machine à défis'],['pari','Nez creux des paris'],['jeu','Cerveau des plateaux']].forEach(([k,t])=>{const b=best(k);if(b)give(b,t);});
   const g=[...left].sort((a,b)=>(S.gages[b]||0)-(S.gages[a]||0))[0];if(g&&S.gages[g])give(g,'Chouchou du chaos');
@@ -238,9 +241,9 @@ function albumUi(){const el=$('#album');el.hidden=!S.albShow;if(!S.albShow){albK
 $('#album').addEventListener('click',()=>CMD.album({on:false}));
 
 /* ---------- photos ---------- */
-const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos'+(DEMO?'-demo':''),1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null);};});
+const idb=fn=>new Promise(res=>{const r=indexedDB.open('course-photos'+(DEMO?'-demo':''),1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{autoIncrement:true});r.onerror=()=>res(null);r.onsuccess=()=>{const tx=r.result.transaction('p','readwrite'),q=fn(tx.objectStore('p'));tx.oncomplete=()=>{r.result.close();res(q&&q.result);};tx.onerror=()=>res(null);};});
 navigator.storage?.persist?.().catch(()=>{});
-(DEMO?idb(s=>s.clear()).then(()=>Demo.photos(S,store)).then(()=>[]):idb(s=>s.getAll())).then(async a=>{for(const x of a||[]){const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=x.th?URL.createObjectURL(new Blob([x.th],{type:'image/jpeg'})):await small(blob);}push();}).catch(e=>console.error(e));
+(DEMO?idb(s=>s.clear()).then(()=>Demo.photos(S,store)).then(()=>[]):idb(s=>s.getAllKeys())).then(async a=>{for(const k of a||[]){const x=await idb(s=>s.get(k));if(!x||photos.some(p=>p.id===x.id))continue;const blob=x.buf?new Blob([x.buf],{type:x.type}):toBlob(x.src),q={id:x.id,theme:x.theme,blob,src:''};photos.push(q);q.src=x.th?URL.createObjectURL(new Blob([x.th],{type:'image/jpeg'})):await small(blob);}push();}).catch(e=>console.error(e));
 let polaI=-1;setInterval(()=>{const el=$('#pola');if(!photos.some(p=>p.src)||hidden()){el.hidden=true;return;}do polaI=(polaI+1)%photos.length;while(!photos[polaI].src);el.hidden=false;el.querySelector('img').src=photos[polaI].src;el.querySelector('figcaption').textContent=photos[polaI].theme||'Souvenir';},11000);
 // L'original reste intact (blob) ; src est une copie réduite, seulement pour l'affichage à l'écran.
 const toBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'});};
@@ -263,7 +266,8 @@ const CMD={
   players(a){if(S.phase==='setup'){S.players=a.list.slice(0,8);}else a.list.forEach(n=>{const p=P(n.id);if(p)Object.assign(p,n,{active:p.active,kid:p.kid,id:p.id});});changed(false);line();},
   start(){begin();},
   launch(a){launch(a.what);},
-  postpone(a){if(S.cur&&S.phase==='live'){S.used=S.used.filter(i=>i!==S.cur.id&&!S.cur.themes?.includes(i));if(S.cur.kind==='photo'){S.shoots--;S.since=3;}if(S.cur.kind==='roue')S.cur.who.forEach(i=>S.gages[i]--);S.ev=S.ev.filter(e=>!e.at||e.at!==S.cur.at);pose=null;S.cur=null;splashQ=[];nextSplash();}S.nextAt=Date.now()+5*60000;S.left=0;changed(false);},
+  postpone(a){if(S.cur&&S.phase==='live'){if(S.cur.id)S.later={...S.later,[S.cur.id]:Date.now()}; // repoussé : un autre défi viendra d'abord
+    S.used=S.used.filter(i=>i!==S.cur.id&&!S.cur.themes?.includes(i));if(S.cur.kind==='photo'){S.shoots--;S.since=3;}if(S.cur.kind==='roue')S.cur.who.forEach(i=>S.gages[i]--);S.ev=S.ev.filter(e=>!e.at||e.at!==S.cur.at);pose=null;S.cur=null;splashQ=[];nextSplash();}S.nextAt=Date.now()+5*60000;S.left=0;changed(false);},
   cancel(){if(!S.cur)return;pose=null;if(S.phase!=='live'){S.cur=null;}else closeCur();splashQ=[];nextSplash();changed(false);},
   pause(){if(S.paused){S.paused=false;S.nextAt=Date.now()+Math.max(60000,S.left);}else{S.paused=true;S.left=Math.max(0,S.nextAt-Date.now());}changed(false);},
   timer(){const c=S.cur;if(!c)return;if(splashing?.cls==='siren'){splashQ=[];nextSplash();}c.at=Math.min(c.at,Date.now()-SIREN);c.start=Date.now();c.over=false;if(c.stops)c.stops={};c.snap=false;c.camKo=false;camFor=0;cardKey='';lastSec=-1;snd.gong();changed(false);},
@@ -311,16 +315,18 @@ function run(m){if(m&&m.t==='cmd'&&Object.hasOwn(CMD,m.c)){try{CMD[m.c](m.a||{})
 
 /* ---------- liaisons ---------- */
 let peer,conns=new Set(),bc;
-const shot=()=>({t:'state',now:Date.now(),s:{...S,words:undefined,wait:waitW(),wready:openW(),scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
+const shot=()=>({t:'state',now:Date.now(),s:{...S,words:undefined,wait:waitW(),wready:openW(),scores:Object.fromEntries(ranks().map(r=>[r.id,hidden()?null:r.score])),ranks:Object.fromEntries(ranks().map(r=>[r.id,r.rank])),miss:Object.fromEntries(S.players.map(p=>[p.id,mission(p.id)])),m:Object.fromEntries(Object.entries(S.m).map(([k,m])=>[k,{read:m.read,done:m.done||0,max:MAXM}])),id:0,used:S.used,seen:[...seen],stock:[...POOL.a.keys(),...POOL.k.keys()].filter(k=>!seen.has(k)).length,ver:VERSION,newv:NEWV,demo:DEMO,old:old(),photos:photos.length,cam:camState,pose:!!pose,quiet:quiet(),splash:!!splashing}});
 function push(){const m=shot();conns.forEach(c=>{if(c.open)c.send(m);});bc?.postMessage(m);}
-function got(m,reply){if(!m)return;if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='toutes'){if(openW()&&S.phase==='podium')reply({t:'toutes',recap:recap(),words:S.words});}else if(m.t==='up')upload(m,reply);else run(m);}
-if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));}
+const ME=Math.random();
+function asleep(){for(let i=1;i<20000;i++){clearInterval(i);clearTimeout(i);}try{peer?.destroy();albPeer?.destroy();}catch(e){}bc.close();camOff();const d=document.createElement('div');d.id='autre';d.innerHTML='<h2>La partie est ouverte dans un autre onglet</h2><p>Continue là-bas et ferme celui-ci, pour ne pas mélanger les points.</p><button>Reprendre ici</button>';d.querySelector('button').onclick=()=>location.reload();document.body.append(d);}
+function got(m,reply){if(!m)return;if(m.t==='tv'){if(m.k!==ME)asleep();return;}if(m.t==='hello'){reply(shot());if(SNAP&&S.cur?.at===SNAP.at)reply({t:'snap',...SNAP});}else if(m.t==='ping')reply({t:'pong'});else if(m.t==='toutes'){if(openW()&&S.phase==='podium')reply({t:'toutes',recap:recap(),words:S.words});}else if(m.t==='up')upload(m,reply);else run(m);}
+if('BroadcastChannel'in window){bc=new BroadcastChannel('course-nouvel-an');bc.onmessage=e=>got(e.data,x=>bc.postMessage(x));bc.postMessage({t:'tv',k:ME});}
 const qs=new URLSearchParams(location.search),dev=qs.get('peer');
 const PO=dev?{host:dev.split(':')[0],port:+dev.split(':')[1],path:'/'}:{};
 function link(t,c){const e=$('#link');e.textContent=t;e.className=c;}
 function linkState(){if(conns.size)link('Téléphone connecté !','ok');else if(peer?.open)link('En attente du téléphone…','wait');}
 function connect(){
-  if(!window.Peer)return link('La télécommande par téléphone est indisponible : recharge la page.','err');
+  clearTimeout(connect.t);if(!window.Peer)return link('Téléphone indisponible : ouvre la télécommande sur cet appareil.','err');
   peer=new Peer(S.id,{...PO,debug:0});
   peer.on('open',()=>{linkState();ui();});
   peer.on('connection',c=>{c.on('open',()=>{conns.add(c);c.send(shot());linkState();ui();if(!$('#start').hidden)snd.pop();});c.on('data',d=>{c.seen=Date.now();got(d,x=>c.open&&c.send(x));});const bye=()=>{conns.delete(c);linkState();ui();};c.on('close',bye);c.on('error',bye);c.seen=Date.now();});
@@ -328,6 +334,10 @@ function connect(){
   peer.on('error',e=>{if(e.type==='peer-unavailable')return;if(!conns.size)link(e.type==='unavailable-id'?'Reconnexion en cours, encore quelques secondes…':'Pas de connexion pour l’instant, nouvel essai…','err');if(['unavailable-id','network','server-error','socket-error','socket-closed'].includes(e.type)&&(peer.destroyed||!peer.open)&&!conns.size){clearTimeout(connect.t);connect.t=setTimeout(()=>{try{peer.destroy();}catch(e){}connect();},6000);}});
 }
 setInterval(()=>{conns.forEach(c=>{if(Date.now()-c.seen>25000){conns.delete(c);try{c.close();}catch(e){}linkState();ui();}});},5000);
+// Si le serveur de rencontre a lâché, on se réinscrit jusqu'à ce que ça marche, sans toucher aux liaisons en cours
+function guard(){if(!peer||!window.Peer)return;if(peer.destroyed){if(!conns.size)connect();}else if(peer.disconnected)try{peer.reconnect();}catch(e){}}
+setInterval(guard,9000);
+addEventListener('online',()=>{try{if(peer?.open)peer.disconnect();}catch(e){}setTimeout(guard,1500);});
 function qr(){const [svg,h]=qrSvg('telecommande.html',S.id);$('#qr').innerHTML=svg;window.REMOTE=h;}
 
 /* ---------- interface ---------- */
@@ -338,7 +348,9 @@ function rescue(){if(conns.size)lostAt=0;else lostAt=lostAt||Date.now();const on
 // Bandeau replié : le code ne se montre qu'au toucher, et le QR des photos s'efface pendant ce temps
 function unfold(o){$('#rq').classList.toggle('open',o);$('#stage').classList.toggle('rq',o);$('#rq button').setAttribute('aria-expanded',o);clearTimeout(unfold.t);if(o)unfold.t=setTimeout(()=>unfold(false),45000);}
 $('#rq button').onclick=()=>unfold(!$('#rq').classList.contains('open'));
+const lastAt=()=>Math.max(S.photoAt||0,S.log.at(-1)?.t||0,S.ev.at(-1)?.t||0),old=()=>!DEMO&&S.phase!=='setup'&&Date.now()-lastAt()>8*3600000;
 function ui(){
+  if(old()&&!$('#start').hidden){const x=`Une ancienne partie (${new Date(lastAt()).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}) est en mémoire. Pour repartir de zéro, touche «\u00a0Nouvelle soirée\u00a0» sur ton téléphone.`;if($('#hint').textContent!==x)$('#hint').textContent=x;$('#hint').classList.add('old');}else if($('#hint').classList.contains('old')){$('#hint').classList.remove('old');$('#hint').textContent='Scanne ce code avec ton téléphone : il devient la télécommande. Garde les deux appareils sur le même Wi-Fi.';}
   rescue();
   albumUi();if($('#quit'))$('#quit').hidden=S.phase==='podium'&&!S.cur&&!S.albShow;
   const live=S.phase!=='setup',c=[];
@@ -358,7 +370,9 @@ for(const ev of ['pointerdown','click'])document.addEventListener(ev,()=>{awake=
 const toggleQR=()=>{$('#start').hidden=S.phase==='setup'?false:!$('#start').hidden;};
 $('header').addEventListener('click',toggleQR);
 $('#go').onclick=()=>{try{const r=document.documentElement;(r.requestFullscreen||r.webkitRequestFullscreen)?.call(r)?.catch?.(()=>{});}catch(e){}audio();setTimeout(begin,200);};
-$('#here').onclick=()=>window.open('telecommande.html'+location.search+'#local','telecommande','width=440,height=860');
+// Télécommande de secours, dans la page : marche même sans Internet, et sans mettre l'écran de jeu en veille
+const here=()=>{const o=$('#loc');if(o)return o.remove();const d=document.createElement('div');d.id='loc';d.innerHTML='<button>Fermer</button><iframe title="Télécommande"></iframe>';d.querySelector('iframe').src='telecommande.html'+location.search+'#local';d.querySelector('button').onclick=()=>d.remove();document.body.append(d);};
+$('#here').onclick=here;
 document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')toggleQR();});
 $('#camok').onclick=async e=>{const b=e.currentTarget;b.textContent='Demande en cours…';const ok=await camOn();setTimeout(()=>{if(!pose&&!S.cur?.cam)camOff();},1200);b.textContent=ok?'Caméra avant prête !':'Caméra refusée : vérifie les réglages';push();};
 if(S.albOn)albumServe();

@@ -73,3 +73,5 @@ header{cursor:pointer}
 #rqp{background:var(--panel);padding:0 calc(var(--u)*1.5);max-height:0;overflow:hidden;visibility:hidden;transition:max-height .35s ease-out,visibility 0s .35s}#rq.open #rqp{max-height:calc(var(--u)*30);visibility:visible;transition:max-height .35s ease-out}
 #rqp .q{padding-top:calc(var(--u)*.6)}#rqp svg{width:100%;height:auto;display:block}#rqp p{font-size:calc(var(--u)*1.35);line-height:1.35;color:#fff;padding:calc(var(--u)*1) 0 calc(var(--u)*1.4)}
 #album .q{transition:opacity .25s}#stage.rq #album .q{opacity:0}
+#loc{position:fixed;z-index:60;inset:0 0 0 auto;width:min(400px,60vw);display:flex;flex-direction:column;background:var(--ink);box-shadow:0 0 0 100vmax rgba(10,6,32,.45)}#loc iframe{flex:1;border:0;width:100%}#loc button{font-size:18px;padding:12px;background:var(--red);color:#fff}
+#autre{position:fixed;inset:0;z-index:99;background:var(--ink);display:grid;place-content:center;justify-items:center;text-align:center;gap:20px;padding:8vw}#autre h2{font-size:40px;color:var(--sun)}#autre p{font-size:22px}#autre button{font-size:24px}#start #hint.old{color:var(--sun)}
