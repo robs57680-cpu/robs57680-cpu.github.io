@@ -174,9 +174,18 @@ const rolesHtml=()=>`<div class="roles">${roles().map((x,i)=>`<div class="role">
 
 /* ---------- caméra de face de l'écran ---------- */
 let stream=null,camState='',camFor=0,pose=null,SNAP=null,camSec=-1;const vid=$('#cam video');
+// Toujours la caméra avant : l'écran est posé contre un appui, la caméra arrière est cachée. Jamais de repli sur l'arrière.
+async function front(){
+  const md=navigator.mediaDevices,big={width:{ideal:3840},height:{ideal:2160}},ask=v=>md.getUserMedia({audio:false,video:v});
+  const rear=s=>{const t=s.getVideoTracks()[0];return t.getSettings?.().facingMode==='environment'||/\b(back|rear|arri[èe]re|dorsale?)\b/i.test(t.label);},ok=s=>{if(!rear(s))return s;s.getTracks().forEach(t=>t.stop());return null;};
+  let s=null;try{s=ok(await ask({facingMode:{exact:'user'},...big}));}catch(e){if(e.name==='NotAllowedError')throw e;}
+  if(!s)s=ok(await ask({facingMode:'user'}));
+  if(!s){const d=(await md.enumerateDevices()).find(d=>d.kind==='videoinput'&&/front|avant|facetime|frontale/i.test(d.label));if(d)s=ok(await ask({deviceId:{exact:d.deviceId},...big}));}
+  if(!s)throw Error('caméra avant introuvable');return s;
+}
 async function camOn(){
   if(stream?.active)return true;
-  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:3840},height:{ideal:2160}}});if(stream?.active){s.getTracks().forEach(t=>t.stop());return true;}
+  try{const s=await front();if(stream?.active){s.getTracks().forEach(t=>t.stop());return true;}
     stream=s;vid.srcObject=s;await vid.play().catch(()=>{});camState='ok';audio();return true;}
   catch(e){camState='ko';return false;}
 }
@@ -351,7 +360,7 @@ $('header').addEventListener('click',toggleQR);
 $('#go').onclick=()=>{try{const r=document.documentElement;(r.requestFullscreen||r.webkitRequestFullscreen)?.call(r)?.catch?.(()=>{});}catch(e){}audio();setTimeout(begin,200);};
 $('#here').onclick=()=>window.open('telecommande.html'+location.search+'#local','telecommande','width=440,height=860');
 document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')toggleQR();});
-$('#camok').onclick=async e=>{const b=e.currentTarget;b.textContent='Demande en cours…';const ok=await camOn();setTimeout(()=>{if(!pose&&!S.cur?.cam)camOff();},1200);b.textContent=ok?'Caméra prête !':'Caméra refusée : vérifie les réglages';push();};
+$('#camok').onclick=async e=>{const b=e.currentTarget;b.textContent='Demande en cours…';const ok=await camOn();setTimeout(()=>{if(!pose&&!S.cur?.cam)camOff();},1200);b.textContent=ok?'Caméra avant prête !':'Caméra refusée : vérifie les réglages';push();};
 if(S.albOn)albumServe();
 async function verUi(){await checkVersion();const old=NEWV>VERSION;$('#ver span').textContent=`Version ${VERSION}`+(old?` : la version ${NEWV} est disponible`:NEWV?' : à jour':'');$('#ver').classList.toggle('old',old);$('#ver button').hidden=!old;push();}
 $('#ver button').onclick=updateApp;verUi();setInterval(verUi,120000);
