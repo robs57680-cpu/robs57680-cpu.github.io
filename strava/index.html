@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Retour vers Box Score</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0C0E;color:#f4f4f1;font:17px/1.5 system-ui,-apple-system,Roboto,sans-serif}main{max-width:360px;padding:24px;text-align:center}h1{font-size:24px;margin:0 0 8px}p{color:#b7bec6;margin:0 0 20px}a{display:block;background:#D8321A;color:#fff;text-decoration:none;font-weight:700;padding:16px;border-radius:12px}</style></head>
+<body><main><h1 id="t">Retour vers Box Score…</h1><p id="p">Si l’appli ne s’ouvre pas toute seule, touche le bouton.</p><a id="a" href="boxscore://strava">Ouvrir Box Score</a></main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),o=new URLSearchParams(),k=['code','state','scope','error'];
+  k.forEach(function(x){var v=q.get(x);if(v)o.set(x,v.slice(0,200));});
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(!o.get('state')){document.getElementById('t').textContent='Connexion Strava';document.getElementById('p').textContent='Ouvre Box Score, puis Profil › Mes infos › Strava.';return;}
+  var u='boxscore://strava?'+o.toString();document.getElementById('a').href=u;location.href=u;
+})();
+</script></body></html>
